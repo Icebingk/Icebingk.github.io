@@ -1981,3 +1981,199 @@ html.motion-ready .post-content .highlighter-rouge.code-reveal.is-visible {
 @media (max-width: 520px) {
   .holo-code-hud { display: none; }
 }
+
+
+/* ============================================================
+ * Chip-Integrated 3D Code Wings, Etched Die & Auto-Cycle Controls
+ * ============================================================ */
+.die-grid span {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: .46rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  color: rgba(186, 230, 253, .92);
+}
+.die-grid .die-core {
+  background: rgba(56, 189, 248, .22);
+  border-color: rgba(56, 189, 248, .55);
+  color: #e0f2fe;
+}
+.die-grid .die-mid {
+  background: rgba(129, 140, 248, .22);
+  border-color: rgba(167, 139, 250, .5);
+  color: #ede9fe;
+}
+
+.metal-code-etch {
+  position: absolute;
+  inset: 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+  font-family: var(--font-mono);
+  font-size: .48rem;
+  color: rgba(186, 230, 253, .82);
+  text-shadow: 0 0 8px rgba(56, 189, 248, .65);
+}
+.metal-code-etch code { background: none; padding: 0; color: inherit; font-family: inherit; }
+
+.layer-holo {
+  inset: 30px;
+  padding: .45rem .5rem;
+  gap: .22rem;
+  background: linear-gradient(145deg, rgba(10, 20, 44, .82), rgba(30, 41, 82, .72));
+  border: 1.4px solid rgba(125, 211, 252, .72);
+}
+.holo-file-tag {
+  padding: .1rem .44rem;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, .22);
+  border: 1px solid rgba(56, 189, 248, .45);
+  font-family: var(--font-mono);
+  font-size: .52rem;
+  font-weight: 700;
+  color: #7dd3fc;
+}
+.holo-live-line {
+  font-family: var(--font-mono);
+  font-size: .56rem;
+  font-weight: 700;
+  color: #f0f9ff;
+  text-shadow: 0 0 12px rgba(56, 189, 248, .85);
+  white-space: nowrap;
+  background: none;
+  padding: 0;
+}
+
+/* 3D Holographic Code Wings Floating off the Chip Flanks */
+.chip-wing {
+  position: absolute;
+  top: 50%;
+  width: 118px;
+  margin-top: -40px;
+  border-radius: 10px;
+  background: linear-gradient(150deg, rgba(9, 16, 36, .86), rgba(23, 37, 84, .68));
+  border: 1.2px solid rgba(56, 189, 248, .58);
+  box-shadow: 0 0 24px rgba(56, 189, 248, .25), inset 0 0 14px rgba(56, 189, 248, .12);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  pointer-events: none;
+  transform-style: preserve-3d;
+}
+.wing-left {
+  left: -116px;
+  transform: translateZ(46px) rotateY(28deg) rotateX(-8deg);
+  animation: wing-float-l 4.4s ease-in-out infinite;
+}
+.wing-right {
+  right: -116px;
+  border-color: rgba(167, 139, 250, .62);
+  box-shadow: 0 0 24px rgba(129, 140, 248, .28), inset 0 0 14px rgba(129, 140, 248, .14);
+  transform: translateZ(46px) rotateY(-28deg) rotateX(-8deg);
+  animation: wing-float-r 4.4s ease-in-out infinite;
+}
+.wing-head {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .26rem .45rem;
+  background: rgba(15, 23, 42, .9);
+  border-bottom: 1px solid rgba(56, 189, 248, .24);
+  font-family: var(--font-mono);
+  font-size: .5rem;
+  font-weight: 700;
+  color: #e2e8f0;
+}
+.wing-head i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 8px #38bdf8;
+}
+.wing-right .wing-head i { background: #a78bfa; box-shadow: 0 0 8px #a78bfa; }
+.chip-wing pre {
+  margin: 0;
+  padding: .38rem .45rem;
+  font-family: var(--font-mono);
+  font-size: .48rem;
+  line-height: 1.52;
+  color: #bae6fd;
+  white-space: pre;
+}
+.chip-wing code { background: none; padding: 0; color: inherit; font-family: inherit; }
+
+@keyframes wing-float-l {
+  0%, 100% { transform: translateZ(40px) rotateY(28deg) rotateX(-8deg); }
+  50%      { transform: translateZ(56px) rotateY(24deg) rotateX(-4deg); }
+}
+@keyframes wing-float-r {
+  0%, 100% { transform: translateZ(40px) rotateY(-28deg) rotateX(-8deg); }
+  50%      { transform: translateZ(56px) rotateY(-24deg) rotateX(-4deg); }
+}
+
+/* Smooth Mode Transition + Auto-Cycle Controls */
+.scene-3d.is-active {
+  animation: scene-enter .48s cubic-bezier(.2, .85, .25, 1) both;
+}
+@keyframes scene-enter {
+  from { opacity: 0; transform: scale(.92); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.holo-controls {
+  overflow: hidden;
+  padding-bottom: 6px;
+}
+.holo-play-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(148, 163, 184, .24);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .05);
+  color: #94a3b8;
+  font-size: .68rem;
+  line-height: 1;
+  cursor: pointer;
+  flex: 0 0 auto;
+  transition: color var(--transition), border-color var(--transition), background var(--transition);
+}
+.holo-play-btn:hover { border-color: #38bdf8; color: #f8fafc; }
+.holo-play-btn.is-playing {
+  border-color: rgba(56, 189, 248, .48);
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, .12);
+}
+
+.holo-cycle-bar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #38bdf8, #818cf8);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+.holo-cycle-bar.is-running {
+  animation: stage-progress-fill var(--holo-cycle-ms, 7500ms) linear forwards;
+}
+.holo-stage.is-cycle-paused .holo-cycle-bar.is-running {
+  animation-play-state: paused;
+}
+
+@media (max-width: 560px) {
+  .chip-wing { width: 92px; }
+  .wing-left { left: -82px; }
+  .wing-right { right: -82px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wing-left, .wing-right, .holo-cycle-bar.is-running, .scene-3d.is-active { animation: none !important; }
+}

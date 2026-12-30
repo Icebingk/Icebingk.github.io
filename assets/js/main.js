@@ -58,28 +58,49 @@
     var hudFile = stage.querySelector('[data-hch-file]');
     var hudLang = stage.querySelector('[data-hch-lang]');
     var hudCode = stage.querySelector('[data-hch-code]');
+    var chipFile = stage.querySelector('[data-chip-file]');
+    var chipLine = stage.querySelector('[data-chip-line]');
+    var playBtn = stage.querySelector('[data-holo-autoplay]');
+    var cycleBar = stage.querySelector('[data-holo-cycle-bar]');
     var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var modeOrder = ['chip', 'cube', 'lattice'];
     var mode = stage.getAttribute('data-mode') || 'chip';
+    var CYCLE_MS = 7500;
+    var autoCycle = !reducedMotion;
+    var isHoveringStage = false;
+    var cycleTimer = 0;
+    var cycleRemaining = CYCLE_MS;
+    var cycleStarted = 0;
 
-    // 实时代码流 HUD 片段（真实项目核心语句，循环打字投影）
+    stage.style.setProperty('--holo-cycle-ms', CYCLE_MS + 'ms');
+
+    // 实时代码流 HUD 片段（同时同步驱动 3D 芯片顶面全息代码板）
     var streamSnippets = [
       {
         file: 'uart / src / uart_rx.v',
+        shortFile: 'uart_rx.v',
+        shortLine: 'rx_temp[cnt] <= rx_r1;',
         lang: 'Verilog',
         text: 'assign rx_nege = ~rx_r1 && rx_r2;\nelse if (cnt_baud == (MAX_1bit >> 1))\n    rx_temp[cnt_bit] <= rx_r1;'
       },
       {
         file: 'sram_ctrl / mem_ecc_check_o_new.v',
+        shortFile: 'mem_ecc.v',
+        shortLine: 'out[idx] = ~out[idx];',
         lang: 'Verilog',
         text: 'chkbits_comp = chkbits_new ^ chkbits_old;\nif (chkbits_comp[7] && chkbits_comp[6:0] <= 71)\n    out[idx] = ~out[idx]; // SEC-DED'
       },
       {
         file: 'FPGA / DSP / FIR.v',
+        shortFile: 'FIR.v',
+        shortLine: 'acc[k] <= acc[k-1] + mult[k];',
         lang: 'Verilog',
         text: 'if (enable && valid_pipe[k + 3])\n    acc_pipe[k] <= acc_pipe[k-1] + mult_result[k];\ndata_out <= acc_pipe[TAPS-1][43:30];'
       },
       {
         file: 'nowcoder-quiz / index.html',
+        shortFile: 'sync_merge.js',
+        shortLine: 'strength(rmt) > strength(loc)',
         lang: 'JS',
         text: 'const strength = v => v?.submitted ? 2 : 1;\nreturn strength(remote) > strength(local)\n    ? remote : local;'
       }
@@ -128,7 +149,40 @@
     var hoverY = 0;
     var isVisible = true;
 
-    function setMode(nextMode) {
+    function clearCycleTimer() {
+      if (cycleTimer) {
+        clearTimeout(cycleTimer);
+        cycleTimer = 0;
+      }
+    }
+
+    function resetCycleBar() {
+      if (!cycleBar) return;
+      cycleBar.classList.remove('is-running');
+      void cycleBar.offsetWidth;
+      if (autoCycle && !reducedMotion) cycleBar.classList.add('is-running');
+    }
+
+    function syncCycleUi() {
+      if (playBtn) {
+        playBtn.classList.toggle('is-playing', autoCycle);
+        playBtn.setAttribute('aria-pressed', autoCycle ? 'true' : 'false');
+        playBtn.textContent = autoCycle ? '⏸' : '▶';
+      }
+      stage.classList.toggle('is-cycle-paused', !autoCycle || isHoveringStage || dragging || !isVisible);
+    }
+
+    function scheduleCycle(delay) {
+      clearCycleTimer();
+      if (!autoCycle || isHoveringStage || dragging || !isVisible || reducedMotion) return;
+      cycleStarted = performance.now();
+      cycleTimer = setTimeout(function () {
+        var nextIdx = (modeOrder.indexOf(mode) + 1) % modeOrder.length;
+        setMode(modeOrder[nextIdx], true);
+      }, delay);
+    }
+
+    function setMode(nextMode, restartCycle) {
       mode = nextMode;
       stage.setAttribute('data-mode', mode);
       modeBtns.forEach(function (btn) {
@@ -155,23 +209,57 @@
         velX = 0.4;
         velY = 1.6;
       }
+      cycleRemaining = CYCLE_MS;
+      if (restartCycle) resetCycleBar();
+      syncCycleUi();
+      scheduleCycle(cycleRemaining);
     }
 
     modeBtns.forEach(function (btn) {
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
-        setMode(btn.getAttribute('data-holo-mode') || 'chip');
+        setMode(btn.getAttribute('data-holo-mode') || 'chip', true);
       });
+    });
+
+    if (playBtn) {
+      playBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        autoCycle = !autoCycle;
+        cycleRemaining = CYCLE_MS;
+        clearCycleTimer();
+        if (autoCycle) {
+          resetCycleBar();
+          scheduleCycle(cycleRemaining);
+        } else if (cycleBar) {
+          cycleBar.classList.remove('is-running');
+        }
+        syncCycleUi();
+      });
+    }
+
+    stage.addEventListener('mouseenter', function () {
+      isHoveringStage = true;
+      if (cycleTimer) {
+        cycleRemaining = Math.max(500, cycleRemaining - (performance.now() - cycleStarted));
+        clearCycleTimer();
+      }
+      syncCycleUi();
     });
 
     stage.addEventListener('pointerdown', function (e) {
       if (e.target.closest('.holo-controls')) return;
       dragging = true;
+      if (cycleTimer) {
+        cycleRemaining = Math.max(500, cycleRemaining - (performance.now() - cycleStarted));
+        clearCycleTimer();
+      }
       lastX = e.clientX;
       lastY = e.clientY;
       velX = 0;
       velY = 0;
       stage.classList.add('is-dragging');
+      syncCycleUi();
       if (stage.setPointerCapture) stage.setPointerCapture(e.pointerId);
     });
 
@@ -194,17 +282,33 @@
       if (!dragging) return;
       dragging = false;
       stage.classList.remove('is-dragging');
+      syncCycleUi();
+      scheduleCycle(cycleRemaining);
     }
     stage.addEventListener('pointerup', endDrag);
     stage.addEventListener('pointercancel', endDrag);
     stage.addEventListener('pointerleave', function () {
       hoverX = 0;
       hoverY = 0;
+      isHoveringStage = false;
+      syncCycleUi();
+      scheduleCycle(cycleRemaining);
     });
 
     if ('IntersectionObserver' in window) {
       var visObs = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) { isVisible = entry.isIntersecting; });
+        entries.forEach(function (entry) {
+          isVisible = entry.isIntersecting;
+          if (!isVisible) {
+            if (cycleTimer) {
+              cycleRemaining = Math.max(500, cycleRemaining - (performance.now() - cycleStarted));
+              clearCycleTimer();
+            }
+          } else {
+            scheduleCycle(cycleRemaining);
+          }
+          syncCycleUi();
+        });
       }, { threshold: 0.05 });
       visObs.observe(stage);
     }
@@ -294,7 +398,10 @@
 
     var startTime = performance.now();
     function tick(now) {
-      requestAnimationFrame(tick);
+      if (autoCycle) resetCycleBar();
+    syncCycleUi();
+    scheduleCycle(CYCLE_MS);
+    requestAnimationFrame(tick);
       if (!isVisible) return;
 
       var elapsed = (now - startTime) * 0.001;
@@ -306,6 +413,8 @@
         if (streamChar === 0) {
           if (hudFile) hudFile.textContent = curSnap.file;
           if (hudLang) hudLang.textContent = curSnap.lang;
+          if (chipFile) chipFile.textContent = curSnap.shortFile;
+          if (chipLine) chipLine.textContent = curSnap.shortLine;
         }
         if (streamChar < curSnap.text.length) {
           streamChar += 2;
@@ -494,6 +603,9 @@
       ctx.restore();
     }
 
+    if (autoCycle) resetCycleBar();
+    syncCycleUi();
+    scheduleCycle(CYCLE_MS);
     requestAnimationFrame(tick);
   }
 

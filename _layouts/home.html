@@ -91,20 +91,18 @@ layout: default
 
             <div class="chip-substrate">
               <div class="die-grid">
-                <span></span><span></span><span></span><span></span>
-                <span></span><span></span><span></span><span></span>
-                <span></span><span></span><span></span><span></span>
-                <span></span><span></span><span></span><span></span>
+                <span class="die-core">UART</span><span></span><span></span><span class="die-core">ECC</span>
+                <span></span><span class="die-mid">SRAM</span><span class="die-mid">MMU</span><span></span>
+                <span></span><span class="die-mid">FIR</span><span class="die-mid">DSP</span><span></span>
+                <span class="die-core">RV32</span><span></span><span></span><span class="die-core">HDMI</span>
               </div>
             </div>
           </div>
 
           <div class="chip-layer layer-metal">
             <svg viewBox="0 0 180 180" fill="none" aria-hidden="true">
-              <rect x="14" y="14" width="152" height="152" rx="14" stroke="url(#traceG)" stroke-width="1.4" stroke-dasharray="6 4"/>
-              <path d="M24 54h42l12 12h24l12-12h42M24 126h42l12-12h24l12 12h42M54 24v42l12 12v24l-12 12v42M126 24v42l-12 12v24l12 12v42" stroke="#38bdf8" stroke-opacity=".75" stroke-width="1.5"/>
-              <rect x="64" y="64" width="52" height="52" rx="8" fill="rgba(56,189,248,.16)" stroke="#7dd3fc" stroke-width="1.6"/>
-              <circle cx="90" cy="90" r="10" fill="#38bdf8" fill-opacity=".85"/>
+              <rect x="12" y="12" width="156" height="156" rx="14" stroke="url(#traceG)" stroke-width="1.4" stroke-dasharray="6 4"/>
+              <path d="M22 50h40l12 12h32l12-12h40M22 130h40l12-12h32l12 12h40M50 22v40l12 12v32l-12 12v40M130 22v40l-12 12v32l12 12v40" stroke="#38bdf8" stroke-opacity=".75" stroke-width="1.5"/>
               <defs>
                 <linearGradient id="traceG" x1="0" y1="0" x2="180" y2="180" gradientUnits="userSpaceOnUse">
                   <stop stop-color="#38bdf8"/>
@@ -112,11 +110,32 @@ layout: default
                 </linearGradient>
               </defs>
             </svg>
+            <div class="metal-code-etch" aria-hidden="true">
+              <code>always @(posedge clk)</code>
+              <code>rx_nege = ~rx_r1 &amp;&amp; rx_r2;</code>
+              <code>chk = chk_new ^ chk_old;</code>
+            </div>
           </div>
 
           <div class="chip-layer layer-holo">
-            <span class="holo-emblem">IC · FPGA</span>
+            <span class="holo-file-tag" data-chip-file>uart_rx.v</span>
+            <code class="holo-live-line" data-chip-line>rx_temp[cnt] &lt;= rx_r1;</code>
             <span class="holo-sub">RTL → GDSII · 300 MHz</span>
+          </div>
+
+          <!-- 3D Floating Holographic Code Wings Attached to the Spinning Chip -->
+          <div class="chip-wing wing-left" aria-hidden="true">
+            <div class="wing-head"><i></i><span>mem_ecc.v</span></div>
+            <pre><code>chk = new ^ old;
+<span class="tk-kw">if</span> (chk[<span class="tk-num">7</span>])
+  out[i] = ~out[i];</code></pre>
+          </div>
+
+          <div class="chip-wing wing-right" aria-hidden="true">
+            <div class="wing-head"><i></i><span>FIR.v</span></div>
+            <pre><code><span class="tk-kw">if</span> (vld[k+<span class="tk-num">3</span>])
+  acc[k] &lt;= acc[k-<span class="tk-num">1</span>]
+          + mult[k];</code></pre>
           </div>
         </div>
       </div>
@@ -190,6 +209,8 @@ h_q31 = int32(round(h*S))
       <button type="button" class="holo-mode-btn is-active" role="tab" aria-selected="true" data-holo-mode="chip">3D 芯片 + RTL</button>
       <button type="button" class="holo-mode-btn" role="tab" aria-selected="false" data-holo-mode="cube">3D 代码立方</button>
       <button type="button" class="holo-mode-btn" role="tab" aria-selected="false" data-holo-mode="lattice">3D 代码星云</button>
+      <button type="button" class="holo-play-btn is-playing" data-holo-autoplay aria-pressed="true" title="暂停或恢复 3D 模式自动切换">⏸</button>
+      <span class="holo-cycle-bar" data-holo-cycle-bar aria-hidden="true"></span>
     </div>
   </aside>
 </section>
