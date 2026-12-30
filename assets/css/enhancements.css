@@ -2177,3 +2177,71 @@ html.motion-ready .post-content .highlighter-rouge.code-reveal.is-visible {
 @media (prefers-reduced-motion: reduce) {
   .wing-left, .wing-right, .holo-cycle-bar.is-running, .scene-3d.is-active { animation: none !important; }
 }
+
+
+/* ============================================================
+ * Minimalist 3D Stage Navigation (Translucent Arrows & Micro Dots)
+ * ============================================================ */
+.holo-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 6;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(148, 163, 184, .22);
+  background: rgba(9, 14, 28, .42);
+  color: rgba(226, 232, 240, .78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  cursor: pointer;
+  opacity: .56;
+  transition: opacity .22s ease, background .22s ease, border-color .22s ease, color .22s ease, transform .22s ease;
+}
+.holo-arrow.is-prev { left: 14px; }
+.holo-arrow.is-next { right: 14px; }
+.holo-stage:hover .holo-arrow { opacity: .82; }
+.holo-arrow:hover {
+  opacity: 1 !important;
+  background: rgba(15, 23, 42, .76);
+  border-color: rgba(56, 189, 248, .62);
+  color: #f8fafc;
+  transform: translateY(-50%) scale(1.06);
+}
+.holo-arrow:active {
+  transform: translateY(-50%) scale(.96);
+}
+
+.holo-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  z-index: 5;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.holo-dots span {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, .36);
+  transition: width .3s ease, background .3s ease, box-shadow .3s ease;
+}
+.holo-dots span.is-active {
+  width: 18px;
+  background: linear-gradient(90deg, #38bdf8, #818cf8);
+  box-shadow: 0 0 10px rgba(56, 189, 248, .55);
+}
+
+@media (max-width: 520px) {
+  .holo-arrow { width: 34px; height: 34px; opacity: .72; }
+  .holo-arrow.is-prev { left: 10px; }
+  .holo-arrow.is-next { right: 10px; }
+}

@@ -54,21 +54,15 @@ layout: default
     </div>
   </div>
 
-  <aside class="holo-stage" data-holo-stage data-mode="chip" aria-label="3D 硬件与芯片立体展示舞台">
+  <aside class="holo-stage" data-holo-stage data-mode="chip" aria-label="3D 硬件与代码立体展示">
     <canvas class="holo-canvas" id="holo-canvas" aria-hidden="true"></canvas>
 
-    <div class="holo-hud-top" aria-hidden="true">
-      <span class="hud-tag"><i class="hud-dot"></i>SILICON RTL // 3D LIVE</span>
-      <span class="hud-hint">拖拽旋转 · DRAG 360°</span>
-    </div>
-
-    <div class="holo-code-hud" data-holo-code-hud aria-hidden="true">
-      <div class="hch-head">
-        <span class="hch-file" data-hch-file>uart_rx.v</span>
-        <span class="hch-lang" data-hch-lang>Verilog</span>
-      </div>
-      <pre class="hch-code" data-hch-code></pre>
-    </div>
+    <button type="button" class="holo-arrow is-prev" data-holo-prev aria-label="上一个 3D 展示">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <button type="button" class="holo-arrow is-next" data-holo-next aria-label="下一个 3D 展示">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+    </button>
 
     <div class="holo-viewport" data-holo-viewport>
       <!-- Mode 1: True 3D Exploded Multi-Layer Silicon IC Package -->
@@ -200,17 +194,13 @@ h_q31 = int32(round(h*S))
       </div>
 
       <!-- Mode 3: Full-Stage 3D Canvas Lattice + Orbiting 3D Code Cloud -->
-      <div class="scene-3d scene-lattice" data-holo-scene="lattice" hidden>
-        <div class="lattice-badge">3D SILICON TORUS + ORBITING RTL CODE</div>
-      </div>
+      <div class="scene-3d scene-lattice" data-holo-scene="lattice" hidden></div>
     </div>
 
-    <div class="holo-controls" role="tablist" aria-label="切换 3D 立体展示模式">
-      <button type="button" class="holo-mode-btn is-active" role="tab" aria-selected="true" data-holo-mode="chip">3D 芯片 + RTL</button>
-      <button type="button" class="holo-mode-btn" role="tab" aria-selected="false" data-holo-mode="cube">3D 代码立方</button>
-      <button type="button" class="holo-mode-btn" role="tab" aria-selected="false" data-holo-mode="lattice">3D 代码星云</button>
-      <button type="button" class="holo-play-btn is-playing" data-holo-autoplay aria-pressed="true" title="暂停或恢复 3D 模式自动切换">⏸</button>
-      <span class="holo-cycle-bar" data-holo-cycle-bar aria-hidden="true"></span>
+    <div class="holo-dots" aria-hidden="true">
+      <span class="is-active" data-holo-dot="chip"></span>
+      <span data-holo-dot="cube"></span>
+      <span data-holo-dot="lattice"></span>
     </div>
   </aside>
 </section>
