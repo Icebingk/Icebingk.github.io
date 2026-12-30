@@ -55,8 +55,65 @@
       chip: stage.querySelector('[data-holo-rig="chip"]'),
       cube: stage.querySelector('[data-holo-rig="cube"]')
     };
+    var hudFile = stage.querySelector('[data-hch-file]');
+    var hudLang = stage.querySelector('[data-hch-lang]');
+    var hudCode = stage.querySelector('[data-hch-code]');
     var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var mode = stage.getAttribute('data-mode') || 'chip';
+
+    // 实时代码流 HUD 片段（真实项目核心语句，循环打字投影）
+    var streamSnippets = [
+      {
+        file: 'uart / src / uart_rx.v',
+        lang: 'Verilog',
+        text: 'assign rx_nege = ~rx_r1 && rx_r2;\nelse if (cnt_baud == (MAX_1bit >> 1))\n    rx_temp[cnt_bit] <= rx_r1;'
+      },
+      {
+        file: 'sram_ctrl / mem_ecc_check_o_new.v',
+        lang: 'Verilog',
+        text: 'chkbits_comp = chkbits_new ^ chkbits_old;\nif (chkbits_comp[7] && chkbits_comp[6:0] <= 71)\n    out[idx] = ~out[idx]; // SEC-DED'
+      },
+      {
+        file: 'FPGA / DSP / FIR.v',
+        lang: 'Verilog',
+        text: 'if (enable && valid_pipe[k + 3])\n    acc_pipe[k] <= acc_pipe[k-1] + mult_result[k];\ndata_out <= acc_pipe[TAPS-1][43:30];'
+      },
+      {
+        file: 'nowcoder-quiz / index.html',
+        lang: 'JS',
+        text: 'const strength = v => v?.submitted ? 2 : 1;\nreturn strength(remote) > strength(local)\n    ? remote : local;'
+      }
+    ];
+    var streamIdx = 0;
+    var streamChar = 0;
+    var streamHold = 0;
+    var lastTypeTick = 0;
+
+    // 3D 空间中公转的真实项目代码节点
+    var codeOrbiters = [
+      { text: 'always @(posedge sys_clk)', r: 168, theta: 0.2, phi: 1.05, color: '#38bdf8' },
+      { text: 'assign rx_nege = ~rx_r1 && rx_r2;', r: 178, theta: 1.25, phi: 1.85, color: '#7dd3fc' },
+      { text: 'chkbits_comp = chk_new ^ chk_old;', r: 164, theta: 2.35, phi: 0.95, color: '#a78bfa' },
+      { text: 'acc[k] <= acc[k-1] + mult[k];', r: 184, theta: 3.4, phi: 1.65, color: '#34d399' },
+      { text: 'tinyriscv_soc_top u_soc(.clk);', r: 172, theta: 4.5, phi: 1.15, color: '#60a5fa' },
+      { text: 'h = firwin(n, fc, ("kaiser",b))', r: 176, theta: 5.45, phi: 2.05, color: '#c4b5fd' },
+      { text: 'dpram2048x8 u_buf(.clka,.clkb);', r: 166, theta: 0.78, phi: 2.25, color: '#38bdf8' },
+      { text: 'sbit_err <= chk[7] & (idx<=71);', r: 182, theta: 2.85, phi: 2.2, color: '#7dd3fc' }
+    ].map(function (c) {
+      return {
+        x: c.r * Math.sin(c.phi) * Math.cos(c.theta),
+        y: c.r * Math.sin(c.phi) * Math.sin(c.theta),
+        z: c.r * Math.cos(c.phi),
+        text: c.text,
+        color: c.color
+      };
+    });
+
+    if (hudCode && reducedMotion) {
+      hudFile.textContent = streamSnippets[0].file;
+      hudLang.textContent = streamSnippets[0].lang;
+      hudCode.textContent = streamSnippets[0].text;
+    }
 
     // 3D 旋转状态（角度 + 拖拽角速度惯性）
     var rotX = 52;
@@ -242,6 +299,27 @@
 
       var elapsed = (now - startTime) * 0.001;
 
+      // 更新底部全息实时代码打字流 HUD
+      if (hudCode && !reducedMotion && now - lastTypeTick > 38) {
+        lastTypeTick = now;
+        var curSnap = streamSnippets[streamIdx];
+        if (streamChar === 0) {
+          if (hudFile) hudFile.textContent = curSnap.file;
+          if (hudLang) hudLang.textContent = curSnap.lang;
+        }
+        if (streamChar < curSnap.text.length) {
+          streamChar += 2;
+          hudCode.textContent = curSnap.text.slice(0, streamChar);
+        } else {
+          streamHold += 1;
+          if (streamHold > 78) {
+            streamHold = 0;
+            streamChar = 0;
+            streamIdx = (streamIdx + 1) % streamSnippets.length;
+          }
+        }
+      }
+
       if (!dragging) {
         rotX += velX;
         rotY += velY;
@@ -380,6 +458,36 @@
           ctx.moveTo(b1.x, b1.y);
           ctx.lineTo(b2.x, b2.y);
           ctx.stroke();
+        }
+      }
+
+      // 3) 3D 景深空间中环绕公转的真实项目代码全息语句（芯片模式 & 拓扑星云模式）
+      if (mode === 'chip' || mode === 'lattice') {
+        var projCodes = codeOrbiters.map(function (co) {
+          var p = project(
+            co,
+            radX * 0.35 + elapsed * 0.12,
+            radY * 0.75 + elapsed * (mode === 'lattice' ? 0.34 : 0.22),
+            0,
+            cx,
+            cy,
+            440
+          );
+          p.text = co.text;
+          p.color = co.color;
+          return p;
+        }).sort(function (a, b) { return b.z - a.z; });
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (var ci = 0; ci < projCodes.length; ci++) {
+          var pc = projCodes[ci];
+          var depthRatio = Math.max(0, Math.min(1, (pc.s - 0.52) * 1.55));
+          var fontSize = Math.max(9, Math.min(13, 11.2 * pc.s));
+          ctx.font = '600 ' + fontSize.toFixed(1) + 'px "SFMono-Regular", Consolas, monospace';
+          ctx.fillStyle = pc.color;
+          ctx.globalAlpha = (mode === 'lattice' ? 0.85 : 0.52) * (0.25 + depthRatio * 0.75);
+          ctx.fillText(pc.text, pc.x, pc.y);
         }
       }
 

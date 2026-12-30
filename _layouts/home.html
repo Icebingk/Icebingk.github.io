@@ -58,8 +58,16 @@ layout: default
     <canvas class="holo-canvas" id="holo-canvas" aria-hidden="true"></canvas>
 
     <div class="holo-hud-top" aria-hidden="true">
-      <span class="hud-tag"><i class="hud-dot"></i>SILICON CORE // 3D VIEW</span>
+      <span class="hud-tag"><i class="hud-dot"></i>SILICON RTL // 3D LIVE</span>
       <span class="hud-hint">拖拽旋转 · DRAG 360°</span>
+    </div>
+
+    <div class="holo-code-hud" data-holo-code-hud aria-hidden="true">
+      <div class="hch-head">
+        <span class="hch-file" data-hch-file>uart_rx.v</span>
+        <span class="hch-lang" data-hch-lang>Verilog</span>
+      </div>
+      <pre class="hch-code" data-hch-code></pre>
     </div>
 
     <div class="holo-viewport" data-holo-viewport>
@@ -113,17 +121,53 @@ layout: default
         </div>
       </div>
 
-      <!-- Mode 2: True 6-Faced Translucent 3D Holographic Cube + Inner Energy Core -->
+      <!-- Mode 2: True 6-Faced Translucent 3D Holographic CODE Cube + Inner Energy Core -->
       <div class="scene-3d scene-cube" data-holo-scene="cube" hidden>
         <div class="holo-rig" data-holo-rig="cube">
           <div class="gimbal gimbal-cube"></div>
           <div class="cube-outer">
-            <div class="cube-face f-front"><small>DIGITAL IC</small><strong>UART ASIC</strong><span>RTL → GDSII</span></div>
-            <div class="cube-face f-back"><small>FPGA ARCH</small><strong>16-PORT SRAM</strong><span>64/72 ECC · WRR</span></div>
-            <div class="cube-face f-right"><small>SOC SYSTEM</small><strong>RISC-V HDMI</strong><span>AD9238 · SPWM</span></div>
-            <div class="cube-face f-left"><small>DSP PIPELINE</small><strong>FIR · SPI</strong><span>Q31 · 40 MHz</span></div>
-            <div class="cube-face f-top"><small>HIGH SPEED</small><strong>PCIe · DDR</strong><span>DP · MIPI · ILA</span></div>
-            <div class="cube-face f-bottom"><small>EMBEDDED</small><strong>STM32 · PSoC</strong><span>EVENT DRIVEN</span></div>
+            <div class="cube-face f-front">
+              <div class="cf-bar"><i></i><span>uart_rx.v</span><em>ASIC</em></div>
+              <pre class="cf-code"><code><span class="tk-kw">assign</span> rx_nege = ~rx_r1 &amp;&amp; rx_r2;
+<span class="tk-kw">if</span> (cnt_baud == (MAX_1bit &gt;&gt; <span class="tk-num">1</span>))
+  rx_temp[cnt_bit] &lt;= rx_r1;
+<span class="tk-cm">// 115200bps · RTL→GDSII</span></code></pre>
+            </div>
+            <div class="cube-face f-back">
+              <div class="cf-bar"><i></i><span>mem_ecc_check.v</span><em>ECC</em></div>
+              <pre class="cf-code"><code>chk = chk_new ^ chk_old;
+<span class="tk-kw">if</span> (chk[<span class="tk-num">7</span>] &amp;&amp; chk[<span class="tk-num">6</span>:<span class="tk-num">0</span>] &lt;= <span class="tk-num">71</span>)
+  out[chk[<span class="tk-num">6</span>:<span class="tk-num">0</span>]-<span class="tk-num">1</span>] = ~out[...];
+<span class="tk-cm">// 64/72 Hamming SEC-DED</span></code></pre>
+            </div>
+            <div class="cube-face f-right">
+              <div class="cf-bar"><i></i><span>FIR.v</span><em>DSP</em></div>
+              <pre class="cf-code"><code><span class="tk-kw">if</span> (valid_pipe[k + <span class="tk-num">3</span>])
+  acc[k] &lt;= acc[k-<span class="tk-num">1</span>] + mult[k];
+data_out &lt;= acc[T-<span class="tk-num">1</span>][<span class="tk-num">43</span>:<span class="tk-num">30</span>];
+<span class="tk-cm">// Pipelined MAC · Q31</span></code></pre>
+            </div>
+            <div class="cube-face f-left">
+              <div class="cf-bar"><i></i><span>top.v</span><em>SoC</em></div>
+              <pre class="cf-code"><code>tinyriscv_soc_top u_soc(
+  .clk(sys_clk), .gpio(gpio));
+wav_display u_hdmi(
+  .adc_data(ad9238_ch0));</code></pre>
+            </div>
+            <div class="cube-face f-top">
+              <div class="cf-bar"><i></i><span>dsp.py</span><em>Py</em></div>
+              <pre class="cf-code"><code>n, beta = kaiserord(<span class="tk-num">40</span>, w)
+h = firwin(n, fc, (<span class="tk-str">'kaiser'</span>,beta))
+h_q31 = int32(round(h*S))
+<span class="tk-cm"># Auto export coeff.coe</span></code></pre>
+            </div>
+            <div class="cube-face f-bottom">
+              <div class="cf-bar"><i></i><span>sync_merge.js</span><em>JS</em></div>
+              <pre class="cf-code"><code><span class="tk-kw">const</span> s = v =&gt; v?.submitted
+  ? <span class="tk-num">2</span> : (v?.viewed ? <span class="tk-num">1</span> : <span class="tk-num">0</span>);
+<span class="tk-kw">return</span> s(rmt) &gt; s(loc)
+  ? rmt : loc;</code></pre>
+            </div>
           </div>
           <div class="cube-inner">
             <div class="ci-face cif-front"></div>
@@ -136,16 +180,16 @@ layout: default
         </div>
       </div>
 
-      <!-- Mode 3: Full-Stage 3D Canvas Lattice (rendered directly on #holo-canvas) -->
+      <!-- Mode 3: Full-Stage 3D Canvas Lattice + Orbiting 3D Code Cloud -->
       <div class="scene-3d scene-lattice" data-holo-scene="lattice" hidden>
-        <div class="lattice-badge">3D SILICON TORUS // LIVE GEOMETRY</div>
+        <div class="lattice-badge">3D SILICON TORUS + ORBITING RTL CODE</div>
       </div>
     </div>
 
     <div class="holo-controls" role="tablist" aria-label="切换 3D 立体展示模式">
-      <button type="button" class="holo-mode-btn is-active" role="tab" aria-selected="true" data-holo-mode="chip">3D 立体芯片</button>
-      <button type="button" class="holo-mode-btn" role="tab" aria-selected="false" data-holo-mode="cube">3D 全息立方</button>
-      <button type="button" class="holo-mode-btn" role="tab" aria-selected="false" data-holo-mode="lattice">3D 拓扑矩阵</button>
+      <button type="button" class="holo-mode-btn is-active" role="tab" aria-selected="true" data-holo-mode="chip">3D 芯片 + RTL</button>
+      <button type="button" class="holo-mode-btn" role="tab" aria-selected="false" data-holo-mode="cube">3D 代码立方</button>
+      <button type="button" class="holo-mode-btn" role="tab" aria-selected="false" data-holo-mode="lattice">3D 代码星云</button>
     </div>
   </aside>
 </section>
