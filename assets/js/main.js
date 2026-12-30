@@ -42,182 +42,351 @@
     document.body.removeChild(ta);
   }
 
-  /* ---- 首页交互式代码展示窗（逐行显影 + 自动轮播 + 悬停暂停） ---- */
-  function initCodeShowcase() {
-    var stages = document.querySelectorAll('[data-code-showcase]');
-    if (!stages.length) return;
+  /* ---- 首页真 3D 交互式立体芯片与全息几何舞台 ---- */
+  function initHoloStage() {
+    var stage = document.querySelector('[data-holo-stage]');
+    if (!stage) return;
+
+    var canvas = document.getElementById('holo-canvas');
+    var ctx = canvas ? canvas.getContext('2d') : null;
+    var modeBtns = Array.prototype.slice.call(stage.querySelectorAll('[data-holo-mode]'));
+    var scenes = Array.prototype.slice.call(stage.querySelectorAll('[data-holo-scene]'));
+    var rigs = {
+      chip: stage.querySelector('[data-holo-rig="chip"]'),
+      cube: stage.querySelector('[data-holo-rig="cube"]')
+    };
     var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var mode = stage.getAttribute('data-mode') || 'chip';
 
-    stages.forEach(function (stage) {
-      var tabs = Array.prototype.slice.call(stage.querySelectorAll('[data-stage-tab]'));
-      var panels = Array.prototype.slice.call(stage.querySelectorAll('[data-stage-panel]'));
-      var autoplayBtn = stage.querySelector('[data-stage-autoplay]');
-      var autoplayLabel = stage.querySelector('[data-autoplay-label]');
-      var progressBar = stage.querySelector('[data-stage-progress]');
-      var DURATION = 6500;
-      var activeIndex = 0;
-      var autoplayEnabled = !reducedMotion;
-      var isHovering = false;
-      var isVisible = true;
-      var remaining = DURATION;
-      var startedAt = 0;
-      var timerId = 0;
+    // 3D 旋转状态（角度 + 拖拽角速度惯性）
+    var rotX = 52;
+    var rotY = -28;
+    var rotZ = 18;
+    var velX = 0;
+    var velY = 0;
+    var dragging = false;
+    var lastX = 0;
+    var lastY = 0;
+    var hoverX = 0;
+    var hoverY = 0;
+    var isVisible = true;
 
-      stage.style.setProperty('--stage-duration', DURATION + 'ms');
-
-      // 为每个代码面板包裹行号容器与逐行动画序号
-      panels.forEach(function (panel) {
-        var code = panel.querySelector('.stage-code code');
-        if (!code || code.dataset.lined) return;
-        var lines = code.innerHTML.replace(/\r\n/g, '\n').split('\n');
-        code.innerHTML = lines.map(function (line, idx) {
-          return '<span class="code-line" style="--line-i:' + idx + '">' + (line || ' ') + '</span>';
-        }).join('');
-        code.dataset.lined = '1';
+    function setMode(nextMode) {
+      mode = nextMode;
+      stage.setAttribute('data-mode', mode);
+      modeBtns.forEach(function (btn) {
+        var active = btn.getAttribute('data-holo-mode') === mode;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
       });
-
-      function triggerPanelAnimation(panel) {
-        if (reducedMotion || !panel) return;
-        panel.classList.remove('is-animating');
-        void panel.offsetWidth;
-        panel.classList.add('is-animating');
-      }
-
-      function clearTimer() {
-        if (timerId) {
-          clearTimeout(timerId);
-          timerId = 0;
-        }
-      }
-
-      function resetProgressBar() {
-        if (!progressBar) return;
-        progressBar.classList.remove('is-running');
-        void progressBar.offsetWidth;
-        if (autoplayEnabled && !reducedMotion) {
-          progressBar.classList.add('is-running');
-        }
-      }
-
-      function scheduleNext(delay) {
-        clearTimer();
-        if (!autoplayEnabled || isHovering || !isVisible || reducedMotion) return;
-        startedAt = performance.now();
-        timerId = setTimeout(function () {
-          remaining = DURATION;
-          activateTab((activeIndex + 1) % tabs.length, true);
-        }, delay);
-      }
-
-      function syncAutoplayUi() {
-        if (!autoplayBtn) return;
-        autoplayBtn.classList.toggle('is-playing', autoplayEnabled);
-        autoplayBtn.setAttribute('aria-pressed', autoplayEnabled ? 'true' : 'false');
-        if (autoplayLabel) {
-          autoplayLabel.textContent = autoplayEnabled ? (isHovering ? '悬停暂停' : '演示中') : '已暂停';
-        }
-        stage.classList.toggle('is-paused', !autoplayEnabled || isHovering || !isVisible);
-      }
-
-      function activateTab(index, restartProgress) {
-        activeIndex = index;
-        var target = tabs[index].getAttribute('data-stage-tab');
-        tabs.forEach(function (item, idx) {
-          var active = idx === index;
-          item.classList.toggle('is-active', active);
-          item.setAttribute('aria-selected', active ? 'true' : 'false');
-        });
-        panels.forEach(function (panel) {
-          var show = panel.getAttribute('data-stage-panel') === target;
-          panel.hidden = !show;
-          panel.classList.toggle('is-active', show);
-          if (show) triggerPanelAnimation(panel);
-        });
-        remaining = DURATION;
-        if (restartProgress) resetProgressBar();
-        syncAutoplayUi();
-        scheduleNext(remaining);
-      }
-
-      tabs.forEach(function (tab, idx) {
-        tab.addEventListener('click', function () {
-          activateTab(idx, true);
-        });
+      scenes.forEach(function (scene) {
+        var show = scene.getAttribute('data-holo-scene') === mode;
+        scene.hidden = !show;
+        scene.classList.toggle('is-active', show);
       });
-
-      if (autoplayBtn) {
-        autoplayBtn.addEventListener('click', function () {
-          autoplayEnabled = !autoplayEnabled;
-          remaining = DURATION;
-          clearTimer();
-          if (autoplayEnabled) {
-            resetProgressBar();
-            scheduleNext(remaining);
-          } else if (progressBar) {
-            progressBar.classList.remove('is-running');
-          }
-          syncAutoplayUi();
-        });
+      if (mode === 'chip') {
+        rotX = 54;
+        rotY = -24;
+        velX = 0.25;
+        velY = 1.4;
+      } else if (mode === 'cube') {
+        rotX = -22;
+        rotY = 36;
+        velX = 0.35;
+        velY = 1.8;
+      } else {
+        velX = 0.4;
+        velY = 1.6;
       }
+    }
 
-      stage.addEventListener('mouseenter', function () {
-        isHovering = true;
-        if (timerId) {
-          remaining = Math.max(400, remaining - (performance.now() - startedAt));
-          clearTimer();
-        }
-        syncAutoplayUi();
+    modeBtns.forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        setMode(btn.getAttribute('data-holo-mode') || 'chip');
       });
-
-      stage.addEventListener('mouseleave', function () {
-        isHovering = false;
-        syncAutoplayUi();
-        scheduleNext(remaining);
-      });
-
-      if ('IntersectionObserver' in window) {
-        var stageObserver = new IntersectionObserver(function (entries) {
-          entries.forEach(function (entry) {
-            isVisible = entry.isIntersecting;
-            if (!isVisible) {
-              if (timerId) {
-                remaining = Math.max(400, remaining - (performance.now() - startedAt));
-                clearTimer();
-              }
-            } else {
-              scheduleNext(remaining);
-            }
-            syncAutoplayUi();
-          });
-        }, { threshold: 0.25 });
-        stageObserver.observe(stage);
-      }
-
-      stage.querySelectorAll('[data-stage-copy]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var panel = btn.closest('[data-stage-panel]');
-          var code = panel ? panel.querySelector('.stage-code code') : null;
-          if (!code) return;
-          var text = Array.prototype.map.call(code.querySelectorAll('.code-line'), function (el) {
-            return el.textContent;
-          }).join('\n');
-          copyText(text, function () {
-            btn.textContent = '已复制 ✓';
-            btn.classList.add('is-copied');
-            setTimeout(function () {
-              btn.textContent = '复制';
-              btn.classList.remove('is-copied');
-            }, 1600);
-          });
-        });
-      });
-
-      // 首屏首次触发逐行动画与轮播进度
-      triggerPanelAnimation(panels[0]);
-      if (autoplayEnabled) resetProgressBar();
-      syncAutoplayUi();
-      scheduleNext(DURATION);
     });
+
+    stage.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('.holo-controls')) return;
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      velX = 0;
+      velY = 0;
+      stage.classList.add('is-dragging');
+      if (stage.setPointerCapture) stage.setPointerCapture(e.pointerId);
+    });
+
+    stage.addEventListener('pointermove', function (e) {
+      var rect = stage.getBoundingClientRect();
+      hoverX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+      hoverY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+      if (!dragging) return;
+      var dx = e.clientX - lastX;
+      var dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      rotY += dx * 0.55;
+      rotX -= dy * 0.55;
+      velY = dx * 0.22;
+      velX = -dy * 0.22;
+    });
+
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false;
+      stage.classList.remove('is-dragging');
+    }
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
+    stage.addEventListener('pointerleave', function () {
+      hoverX = 0;
+      hoverY = 0;
+    });
+
+    if ('IntersectionObserver' in window) {
+      var visObs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) { isVisible = entry.isIntersecting; });
+      }, { threshold: 0.05 });
+      visObs.observe(stage);
+    }
+
+    // ---- 3D 粒子场 + 硅晶环面 + 正二十面体顶点/边 ----
+    var particles = [];
+    for (var i = 0; i < 96; i++) {
+      var theta = Math.random() * Math.PI * 2;
+      var phi = Math.acos(2 * Math.random() - 1);
+      var r = 135 + Math.random() * 115;
+      particles.push({
+        x: r * Math.sin(phi) * Math.cos(theta),
+        y: r * Math.sin(phi) * Math.sin(theta),
+        z: r * Math.cos(phi),
+        size: 1.1 + Math.random() * 1.9,
+        hue: i % 3 === 0 ? '#a78bfa' : (i % 5 === 0 ? '#34d399' : '#38bdf8')
+      });
+    }
+
+    // 生成 3D 硅晶环面网格（Torus）用于 3D 拓扑矩阵模式
+    var torusPts = [];
+    var torusEdges = [];
+    var R_MAJ = 112;
+    var R_MIN = 42;
+    var SEG_U = 24;
+    var SEG_V = 12;
+    for (var u = 0; u < SEG_U; u++) {
+      var a = (u / SEG_U) * Math.PI * 2;
+      for (var v = 0; v < SEG_V; v++) {
+        var b = (v / SEG_V) * Math.PI * 2;
+        var idx = u * SEG_V + v;
+        torusPts.push({
+          x: (R_MAJ + R_MIN * Math.cos(b)) * Math.cos(a),
+          y: (R_MAJ + R_MIN * Math.cos(b)) * Math.sin(a),
+          z: R_MIN * Math.sin(b)
+        });
+        torusEdges.push([idx, ((u + 1) % SEG_U) * SEG_V + v]);
+        torusEdges.push([idx, u * SEG_V + ((v + 1) % SEG_V)]);
+      }
+    }
+
+    // 正二十面体（核心全息晶格）
+    var tPhi = (1 + Math.sqrt(5)) / 2;
+    var icoScale = 54;
+    var icoVerts = [
+      [-1, tPhi, 0], [1, tPhi, 0], [-1, -tPhi, 0], [1, -tPhi, 0],
+      [0, -1, tPhi], [0, 1, tPhi], [0, -1, -tPhi], [0, 1, -tPhi],
+      [tPhi, 0, -1], [tPhi, 0, 1], [-tPhi, 0, -1], [-tPhi, 0, 1]
+    ].map(function (p) { return { x: p[0] * icoScale, y: p[1] * icoScale, z: p[2] * icoScale }; });
+    var icoEdges = [
+      [0,11],[0,5],[0,1],[0,7],[0,10],[1,5],[5,11],[11,10],[10,7],[7,1],
+      [3,9],[3,4],[3,2],[3,6],[3,8],[4,9],[2,4],[6,2],[8,6],[9,8],
+      [1,9],[5,4],[11,2],[10,6],[7,8],[9,5],[4,11],[2,10],[6,7],[8,1]
+    ];
+
+    var cw = 0;
+    var ch = 0;
+    function resizeCanvas() {
+      if (!canvas || !ctx) return;
+      var rect = stage.getBoundingClientRect();
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cw = rect.width;
+      ch = rect.height;
+      canvas.width = Math.max(1, Math.floor(cw * dpr));
+      canvas.height = Math.max(1, Math.floor(ch * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    function project(pt, ax, ay, az, cx, cy, fov) {
+      var cosY = Math.cos(ay), sinY = Math.sin(ay);
+      var x1 = pt.x * cosY - pt.z * sinY;
+      var z1 = pt.x * sinY + pt.z * cosY;
+
+      var cosX = Math.cos(ax), sinX = Math.sin(ax);
+      var y2 = pt.y * cosX - z1 * sinX;
+      var z2 = pt.y * sinX + z1 * cosX;
+
+      var cosZ = Math.cos(az), sinZ = Math.sin(az);
+      var x3 = x1 * cosZ - y2 * sinZ;
+      var y3 = x1 * sinZ + y2 * cosZ;
+
+      var scale = fov / (fov + z2 + 240);
+      return { x: cx + x3 * scale, y: cy + y3 * scale, z: z2, s: scale };
+    }
+
+    var startTime = performance.now();
+    function tick(now) {
+      requestAnimationFrame(tick);
+      if (!isVisible) return;
+
+      var elapsed = (now - startTime) * 0.001;
+
+      if (!dragging) {
+        rotX += velX;
+        rotY += velY;
+        velX *= 0.94;
+        velY *= 0.94;
+
+        if (!reducedMotion) {
+          if (mode === 'chip') {
+            rotZ += 0.34;
+            rotX += (52 + hoverY * 14 - rotX) * 0.03;
+            rotY += (-20 + hoverX * 22 - rotY) * 0.03;
+          } else if (mode === 'cube') {
+            rotY += 0.55;
+            rotX += 0.28;
+          } else {
+            rotY += 0.65;
+            rotX += 0.32;
+          }
+        }
+      }
+
+      if (rigs.chip && mode === 'chip') {
+        var bob = reducedMotion ? 0 : Math.sin(elapsed * 2.1) * 7;
+        rigs.chip.style.transform =
+          'translateY(' + bob.toFixed(2) + 'px) rotateX(' + rotX.toFixed(2) + 'deg) rotateY(' + rotY.toFixed(2) + 'deg) rotateZ(' + rotZ.toFixed(2) + 'deg)';
+      }
+      if (rigs.cube && mode === 'cube') {
+        var bobC = reducedMotion ? 0 : Math.sin(elapsed * 1.9) * 6;
+        rigs.cube.style.transform =
+          'translateY(' + bobC.toFixed(2) + 'px) rotateX(' + rotX.toFixed(2) + 'deg) rotateY(' + rotY.toFixed(2) + 'deg)';
+      }
+
+      if (!ctx || !cw || !ch) return;
+      ctx.clearRect(0, 0, cw, ch);
+
+      var cx = cw * 0.5;
+      var cy = ch * 0.49;
+      var fov = 420;
+      var radX = rotX * Math.PI / 180;
+      var radY = rotY * Math.PI / 180;
+      var radZ = rotZ * Math.PI / 180;
+
+      // 1) 深度排序 3D 轨道粒子场 + 邻近连线
+      var projP = [];
+      for (var p = 0; p < particles.length; p++) {
+        var pp = project(particles[p], radX * 0.55 + elapsed * 0.14, radY * 0.65 + elapsed * 0.24, 0, cx, cy, fov);
+        pp.size = particles[p].size;
+        pp.hue = particles[p].hue;
+        projP.push(pp);
+      }
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      for (var aIdx = 0; aIdx < projP.length; aIdx++) {
+        var pa = projP[aIdx];
+        var alpha = Math.max(0.12, Math.min(0.9, (pa.s - 0.55) * 1.6));
+        ctx.fillStyle = pa.hue;
+        ctx.globalAlpha = alpha * (mode === 'lattice' ? 0.55 : 0.72);
+        ctx.beginPath();
+        ctx.arc(pa.x, pa.y, Math.max(0.8, pa.size * pa.s), 0, Math.PI * 2);
+        ctx.fill();
+
+        if (aIdx % 3 === 0) {
+          for (var bIdx = aIdx + 1; bIdx < Math.min(projP.length, aIdx + 10); bIdx++) {
+            var pb = projP[bIdx];
+            var dist = Math.hypot(pa.x - pb.x, pa.y - pb.y);
+            if (dist < 62) {
+              ctx.strokeStyle = '#38bdf8';
+              ctx.globalAlpha = (1 - dist / 62) * 0.14;
+              ctx.lineWidth = 0.8;
+              ctx.beginPath();
+              ctx.moveTo(pa.x, pa.y);
+              ctx.lineTo(pb.x, pb.y);
+              ctx.stroke();
+            }
+          }
+        }
+      }
+
+      // 2) 模式 3：全屏 3D 旋转硅晶环面 + 嵌套能量正二十面体 + 边上能量脉冲
+      if (mode === 'lattice') {
+        var tProj = torusPts.map(function (pt) {
+          return project(pt, radX, radY, elapsed * 0.22, cx, cy, 430);
+        });
+        ctx.lineWidth = 1;
+        for (var e = 0; e < torusEdges.length; e++) {
+          var p1 = tProj[torusEdges[e][0]];
+          var p2 = tProj[torusEdges[e][1]];
+          var depthA = Math.max(0.08, Math.min(0.75, ((p1.s + p2.s) * 0.5 - 0.52) * 1.35));
+          ctx.strokeStyle = e % 2 === 0 ? '#38bdf8' : '#818cf8';
+          ctx.globalAlpha = depthA * 0.52;
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+        }
+
+        // 内部反向高速旋转二十面体晶核
+        var iProj = icoVerts.map(function (pt) {
+          return project(pt, -radX * 1.25 + elapsed * 0.6, -radY * 1.25 - elapsed * 0.8, elapsed * 0.3, cx, cy, 430);
+        });
+        ctx.lineWidth = 1.6;
+        for (var ie = 0; ie < icoEdges.length; ie++) {
+          var iv1 = iProj[icoEdges[ie][0]];
+          var iv2 = iProj[icoEdges[ie][1]];
+          ctx.strokeStyle = '#7dd3fc';
+          ctx.globalAlpha = 0.72;
+          ctx.beginPath();
+          ctx.moveTo(iv1.x, iv1.y);
+          ctx.lineTo(iv2.x, iv2.y);
+          ctx.stroke();
+
+          // 边上流动脉冲光点
+          var pulseT = (elapsed * 0.9 + ie * 0.17) % 1;
+          var px = iv1.x + (iv2.x - iv1.x) * pulseT;
+          var py = iv1.y + (iv2.y - iv1.y) * pulseT;
+          ctx.fillStyle = '#e0f2fe';
+          ctx.globalAlpha = 0.95;
+          ctx.beginPath();
+          ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (mode === 'cube') {
+        // 立方体模式下在背景绘制淡雅的反向旋转 3D 线框晶格增强立体景深
+        var bgIco = icoVerts.map(function (pt) {
+          return project({ x: pt.x * 2.25, y: pt.y * 2.25, z: pt.z * 2.25 }, -radX * 0.4 + elapsed * 0.15, -radY * 0.4 - elapsed * 0.2, 0, cx, cy, 460);
+        });
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = '#818cf8';
+        for (var bi = 0; bi < icoEdges.length; bi++) {
+          var b1 = bgIco[icoEdges[bi][0]];
+          var b2 = bgIco[icoEdges[bi][1]];
+          ctx.globalAlpha = 0.18;
+          ctx.beginPath();
+          ctx.moveTo(b1.x, b1.y);
+          ctx.lineTo(b2.x, b2.y);
+          ctx.stroke();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    requestAnimationFrame(tick);
   }
 
   /* ---- 首页与项目目录分类筛选与搜索 ---- */
@@ -431,7 +600,7 @@
     applyTheme(getTheme());
     if (toggleBtn) toggleBtn.addEventListener('click', toggleTheme);
 
-    initCodeShowcase();
+    initHoloStage();
     initProjectFilters();
     initCodeBlocks();
     initMotion();

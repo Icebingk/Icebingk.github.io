@@ -54,170 +54,98 @@ layout: default
     </div>
   </div>
 
-  <aside class="code-stage" data-code-showcase aria-label="精选项目真实代码预览">
-    <div class="code-stage-chrome">
-      <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="code-stage-tabs" role="tablist" aria-label="切换代码文件">
-        <button type="button" class="stage-tab is-active" role="tab" aria-selected="true" data-stage-tab="uart">uart_rx.v</button>
-        <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage-tab="ecc">ecc_64_72.v</button>
-        <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage-tab="fir">FIR.v</button>
-        <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage-tab="sync">sync_merge.js</button>
-      </div>
-      <button type="button" class="stage-autoplay-btn is-playing" data-stage-autoplay aria-pressed="true" title="暂停或恢复代码自动轮播">
-        <span class="autoplay-dot" aria-hidden="true"></span>
-        <span data-autoplay-label>演示中</span>
-      </button>
+  <aside class="holo-stage" data-holo-stage data-mode="chip" aria-label="3D 硬件与芯片立体展示舞台">
+    <canvas class="holo-canvas" id="holo-canvas" aria-hidden="true"></canvas>
+
+    <div class="holo-hud-top" aria-hidden="true">
+      <span class="hud-tag"><i class="hud-dot"></i>SILICON CORE // 3D VIEW</span>
+      <span class="hud-hint">拖拽旋转 · DRAG 360°</span>
     </div>
-    <div class="stage-progress-track" aria-hidden="true"><span class="stage-progress-bar" data-stage-progress></span></div>
 
-    <div class="code-stage-panels">
-      <div class="stage-panel is-active" role="tabpanel" data-stage-panel="uart">
-        <div class="stage-meta-bar">
-          <span class="stage-path">uart / src / <strong>uart_rx.v</strong></span>
-          <div class="stage-meta-right">
-            <span class="stage-lang">Verilog</span>
-            <button type="button" class="stage-copy-btn" data-stage-copy>复制</button>
+    <div class="holo-viewport" data-holo-viewport>
+      <!-- Mode 1: True 3D Exploded Multi-Layer Silicon IC Package -->
+      <div class="scene-3d scene-chip is-active" data-holo-scene="chip">
+        <div class="holo-rig" data-holo-rig="chip">
+          <div class="gimbal gimbal-a"><span class="orb-node"></span></div>
+          <div class="gimbal gimbal-b"><span class="orb-node"></span></div>
+
+          <div class="chip-base">
+            <div class="chip-side side-front"></div>
+            <div class="chip-side side-back"></div>
+            <div class="chip-side side-left"></div>
+            <div class="chip-side side-right"></div>
+            <div class="chip-bottom"></div>
+
+            <div class="chip-pins pins-top"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="chip-pins pins-bottom"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="chip-pins pins-left"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="chip-pins pins-right"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+            <div class="chip-substrate">
+              <div class="die-grid">
+                <span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span>
+              </div>
+            </div>
           </div>
-        </div>
-        <pre class="stage-code"><code><span class="tk-cm">// 两级同步器捕获起始位下降沿，抑制亚稳态与毛刺</span>
-<span class="tk-kw">always</span> @(<span class="tk-kw">posedge</span> sys_clk <span class="tk-kw">or</span> <span class="tk-kw">negedge</span> rst_n) <span class="tk-kw">begin</span>
-    <span class="tk-kw">if</span> (!rst_n) <span class="tk-kw">begin</span>
-        rx_r1 &lt;= <span class="tk-num">1'b1</span>;
-        rx_r2 &lt;= <span class="tk-num">1'b1</span>;
-    <span class="tk-kw">end</span> <span class="tk-kw">else</span> <span class="tk-kw">begin</span>
-        rx_r1 &lt;= rx;
-        rx_r2 &lt;= rx_r1;
-    <span class="tk-kw">end</span>
-<span class="tk-kw">end</span>
-<span class="tk-kw">assign</span> rx_nege = ~rx_r1 &amp;&amp; rx_r2;
 
-<span class="tk-cm">// 波特率周期中点采样 (115200 bps @ 50 MHz)</span>
-<span class="tk-kw">always</span> @(<span class="tk-kw">posedge</span> sys_clk <span class="tk-kw">or</span> <span class="tk-kw">negedge</span> rst_n) <span class="tk-kw">begin</span>
-    <span class="tk-kw">if</span> (!rst_n)
-        rx_temp &lt;= <span class="tk-num">8'd0</span>;
-    <span class="tk-kw">else if</span> (cstate == DATA &amp;&amp; cnt_baud == (MAX_1bit &gt;&gt; <span class="tk-num">1</span>))
-        rx_temp[cnt_bit] &lt;= rx_r1;
-<span class="tk-kw">end</span>
+          <div class="chip-layer layer-metal">
+            <svg viewBox="0 0 180 180" fill="none" aria-hidden="true">
+              <rect x="14" y="14" width="152" height="152" rx="14" stroke="url(#traceG)" stroke-width="1.4" stroke-dasharray="6 4"/>
+              <path d="M24 54h42l12 12h24l12-12h42M24 126h42l12-12h24l12 12h42M54 24v42l12 12v24l-12 12v42M126 24v42l-12 12v24l12 12v42" stroke="#38bdf8" stroke-opacity=".75" stroke-width="1.5"/>
+              <rect x="64" y="64" width="52" height="52" rx="8" fill="rgba(56,189,248,.16)" stroke="#7dd3fc" stroke-width="1.6"/>
+              <circle cx="90" cy="90" r="10" fill="#38bdf8" fill-opacity=".85"/>
+              <defs>
+                <linearGradient id="traceG" x1="0" y1="0" x2="180" y2="180" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#38bdf8"/>
+                  <stop offset="1" stop-color="#a78bfa"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
 
-<span class="tk-kw">assign</span> check_val = (CHECK_BIT == <span class="tk-str">"Odd"</span>) ? ~^rx_temp : ^rx_temp;
-<span class="tk-kw">assign</span> rx_data   = rx_data_vld ? rx_temp : <span class="tk-num">8'd0</span>;</code></pre>
-        <div class="stage-footer">
-          <span class="stage-desc"><span class="sig-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>UART 全流程 IC · RTL→GDSII · Setup +9.77 ns</span>
-          <a href="{{ '/projects/uart-asic/' | relative_url }}">查看完整项目 →</a>
+          <div class="chip-layer layer-holo">
+            <span class="holo-emblem">IC · FPGA</span>
+            <span class="holo-sub">RTL → GDSII · 300 MHz</span>
+          </div>
         </div>
       </div>
 
-      <div class="stage-panel" role="tabpanel" data-stage-panel="ecc" hidden>
-        <div class="stage-meta-bar">
-          <span class="stage-path">sram_controller / src / rtl / core / <strong>mem_ecc_check_o_new.v</strong></span>
-          <div class="stage-meta-right">
-            <span class="stage-lang">Verilog</span>
-            <button type="button" class="stage-copy-btn" data-stage-copy>复制</button>
+      <!-- Mode 2: True 6-Faced Translucent 3D Holographic Cube + Inner Energy Core -->
+      <div class="scene-3d scene-cube" data-holo-scene="cube" hidden>
+        <div class="holo-rig" data-holo-rig="cube">
+          <div class="gimbal gimbal-cube"></div>
+          <div class="cube-outer">
+            <div class="cube-face f-front"><small>DIGITAL IC</small><strong>UART ASIC</strong><span>RTL → GDSII</span></div>
+            <div class="cube-face f-back"><small>FPGA ARCH</small><strong>16-PORT SRAM</strong><span>64/72 ECC · WRR</span></div>
+            <div class="cube-face f-right"><small>SOC SYSTEM</small><strong>RISC-V HDMI</strong><span>AD9238 · SPWM</span></div>
+            <div class="cube-face f-left"><small>DSP PIPELINE</small><strong>FIR · SPI</strong><span>Q31 · 40 MHz</span></div>
+            <div class="cube-face f-top"><small>HIGH SPEED</small><strong>PCIe · DDR</strong><span>DP · MIPI · ILA</span></div>
+            <div class="cube-face f-bottom"><small>EMBEDDED</small><strong>STM32 · PSoC</strong><span>EVENT DRIVEN</span></div>
           </div>
-        </div>
-        <pre class="stage-code"><code><span class="tk-cm">// Hamming (72, 64) SEC-DED 伴随式计算与单比特自动纠错</span>
-<span class="tk-kw">always</span> @(*) <span class="tk-kw">begin</span>
-    chkbits_comp = (!sram_rst) ? <span class="tk-num">8'b0</span> : (chkbits_new ^ chkbits_old);
-<span class="tk-kw">end</span>
-
-<span class="tk-kw">always</span> @(*) <span class="tk-kw">begin</span>
-    data_chk_out_r = data_chk_out_w;
-    <span class="tk-kw">case</span> (chkbits_comp[<span class="tk-num">7</span>])
-        <span class="tk-num">1'b1</span>: <span class="tk-kw">begin</span>
-            <span class="tk-kw">if</span> (chkbits_comp[<span class="tk-num">6</span>:<span class="tk-num">0</span>] &lt;= <span class="tk-num">71</span>) <span class="tk-kw">begin</span>
-                sbit_err_r = <span class="tk-num">1'b1</span>;
-                dbit_err_r = <span class="tk-num">1'b0</span>;
-                data_chk_out_r[chkbits_comp[<span class="tk-num">6</span>:<span class="tk-num">0</span>] - <span class="tk-num">1</span>] =
-                    ~data_chk_out_r[chkbits_comp[<span class="tk-num">6</span>:<span class="tk-num">0</span>] - <span class="tk-num">1</span>];
-            <span class="tk-kw">end</span> <span class="tk-kw">else</span> <span class="tk-kw">begin</span>
-                sbit_err_r = <span class="tk-num">1'b0</span>;
-                dbit_err_r = <span class="tk-num">1'b1</span>;
-            <span class="tk-kw">end</span>
-        <span class="tk-kw">end</span>
-        <span class="tk-num">1'b0</span>: <span class="tk-kw">begin</span>
-            sbit_err_r = <span class="tk-num">1'b0</span>;
-            dbit_err_r = (chkbits_comp[<span class="tk-num">6</span>:<span class="tk-num">0</span>] != <span class="tk-num">7'd0</span>);
-        <span class="tk-kw">end</span>
-    <span class="tk-kw">endcase</span>
-<span class="tk-kw">end</span></code></pre>
-        <div class="stage-footer">
-          <span class="stage-desc"><span class="sig-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>16 端口共享 SRAM 控制器 · 300 MHz · WRR / SP QoS</span>
-          <a href="{{ '/projects/sram-controller/' | relative_url }}">查看完整项目 →</a>
+          <div class="cube-inner">
+            <div class="ci-face cif-front"></div>
+            <div class="ci-face cif-back"></div>
+            <div class="ci-face cif-right"></div>
+            <div class="ci-face cif-left"></div>
+            <div class="ci-face cif-top"></div>
+            <div class="ci-face cif-bottom"></div>
+          </div>
         </div>
       </div>
 
-      <div class="stage-panel" role="tabpanel" data-stage-panel="fir" hidden>
-        <div class="stage-meta-bar">
-          <span class="stage-path">National_Electronic_Competition / FPGA / DSP / <strong>FIR.v</strong></span>
-          <div class="stage-meta-right">
-            <span class="stage-lang">Verilog</span>
-            <button type="button" class="stage-copy-btn" data-stage-copy>复制</button>
-          </div>
-        </div>
-        <pre class="stage-code"><code><span class="tk-cm">// 参数化多抽头流水线 FIR：补偿乘法器 IP 固有延迟 (MULT_LATENCY = 3)</span>
-<span class="tk-kw">genvar</span> k;
-<span class="tk-kw">generate</span>
-    <span class="tk-kw">for</span> (k = <span class="tk-num">0</span>; k &lt; TAPS; k = k + <span class="tk-num">1</span>) <span class="tk-kw">begin</span> : acc_pipe_gen
-        <span class="tk-kw">always</span> @(<span class="tk-kw">posedge</span> sys_clk <span class="tk-kw">or</span> <span class="tk-kw">negedge</span> rst_n) <span class="tk-kw">begin</span>
-            <span class="tk-kw">if</span> (!rst_n)
-                acc_pipe[k] &lt;= <span class="tk-num">0</span>;
-            <span class="tk-kw">else if</span> (enable &amp;&amp; valid_pipe[k + MULT_LATENCY])
-                acc_pipe[k] &lt;= (k == <span class="tk-num">0</span>)
-                    ? mult_result[k]
-                    : (acc_pipe[k-<span class="tk-num">1</span>] + mult_result[k]);
-        <span class="tk-kw">end</span>
-    <span class="tk-kw">end</span>
-<span class="tk-kw">endgenerate</span>
-
-<span class="tk-cm">// 对齐有效节拍并截取高位输出 14-bit 定点结果</span>
-<span class="tk-kw">always</span> @(<span class="tk-kw">posedge</span> sys_clk <span class="tk-kw">or</span> <span class="tk-kw">negedge</span> rst_n) <span class="tk-kw">begin</span>
-    <span class="tk-kw">if</span> (!rst_n) <span class="tk-kw">begin</span>
-        data_out &lt;= <span class="tk-num">0</span>; data_ready &lt;= <span class="tk-num">0</span>;
-    <span class="tk-kw">end</span> <span class="tk-kw">else if</span> (enable) <span class="tk-kw">begin</span>
-        data_out   &lt;= acc_pipe[TAPS-<span class="tk-num">1</span>][Scale_factor-<span class="tk-num">1</span> : Scale_factor-<span class="tk-num">14</span>];
-        data_ready &lt;= valid_pipe[TAPS + MULT_LATENCY];
-    <span class="tk-kw">end</span>
-<span class="tk-kw">end</span></code></pre>
-        <div class="stage-footer">
-          <span class="stage-desc"><span class="sig-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>2025 全国电赛 · FPGA + STM32 混合信号链</span>
-          <a href="{{ '/projects/national-electronic-competition/' | relative_url }}">查看完整项目 →</a>
-        </div>
+      <!-- Mode 3: Full-Stage 3D Canvas Lattice (rendered directly on #holo-canvas) -->
+      <div class="scene-3d scene-lattice" data-holo-scene="lattice" hidden>
+        <div class="lattice-badge">3D SILICON TORUS // LIVE GEOMETRY</div>
       </div>
+    </div>
 
-      <div class="stage-panel" role="tabpanel" data-stage-panel="sync" hidden>
-        <div class="stage-meta-bar">
-          <span class="stage-path">nowcoder-quiz / <strong>index.html</strong></span>
-          <div class="stage-meta-right">
-            <span class="stage-lang">JavaScript</span>
-            <button type="button" class="stage-copy-btn" data-stage-copy>复制</button>
-          </div>
-        </div>
-        <pre class="stage-code"><code><span class="tk-cm">// 基于基线快照的三方合并，防止新设备空进度覆盖云端记录</span>
-<span class="tk-kw">function</span> <span class="tk-fn">progressStrength</span>(value) {
-  <span class="tk-kw">if</span> (value?.submitted) <span class="tk-kw">return</span> <span class="tk-num">2</span>;
-  <span class="tk-kw">if</span> (value?.viewed) <span class="tk-kw">return</span> <span class="tk-num">1</span>;
-  <span class="tk-kw">return</span> <span class="tk-num">0</span>;
-}
-
-<span class="tk-kw">function</span> <span class="tk-fn">resolveProgressConflict</span>(localVal, remoteVal) {
-  <span class="tk-kw">return</span> <span class="tk-fn">progressStrength</span>(remoteVal) &gt; <span class="tk-fn">progressStrength</span>(localVal)
-    ? remoteVal : localVal;
-}
-
-<span class="tk-kw">if</span> (!localChanged &amp;&amp; remoteChanged) {
-  <span class="tk-kw">if</span> (remoteHas) result[key] = remoteValue;
-} <span class="tk-kw">else if</span> (localChanged &amp;&amp; !remoteChanged) {
-  <span class="tk-kw">if</span> (localHas) result[key] = localValue;
-} <span class="tk-kw">else if</span> (localHas &amp;&amp; remoteHas) {
-  result[key] = <span class="tk-fn">sameValue</span>(localValue, remoteValue)
-    ? localValue
-    : <span class="tk-fn">conflictResolver</span>(localValue, remoteValue);
-}</code></pre>
-        <div class="stage-footer">
-          <span class="stage-desc"><span class="sig-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>牛客专项知识题库 · 764 题 · 本地优先 + Supabase 同步</span>
-          <a href="{{ '/projects/nowcoder-quiz/' | relative_url }}">查看完整项目 →</a>
-        </div>
-      </div>
+    <div class="holo-controls" role="tablist" aria-label="切换 3D 立体展示模式">
+      <button type="button" class="holo-mode-btn is-active" role="tab" aria-selected="true" data-holo-mode="chip">3D 立体芯片</button>
+      <button type="button" class="holo-mode-btn" role="tab" aria-selected="false" data-holo-mode="cube">3D 全息立方</button>
+      <button type="button" class="holo-mode-btn" role="tab" aria-selected="false" data-holo-mode="lattice">3D 拓扑矩阵</button>
     </div>
   </aside>
 </section>
