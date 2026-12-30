@@ -3,29 +3,102 @@ layout: default
 ---
 
 <article class="project-detail">
-  <header class="project-header">
-    <h1>{{ page.title }}</h1>
+  <nav class="project-breadcrumb" aria-label="面包屑导航">
+    <a href="{{ '/' | relative_url }}">首页</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ '/projects/' | relative_url }}">项目作品</a>
+    <span aria-hidden="true">/</span>
+    <span>{{ page.title }}</span>
+  </nav>
+
+  <header class="project-hero-card">
     <div class="project-meta">
-      {% if page.status %}
-      <span class="project-status {{ page.status }}">{{ page.status }}</span>
+      {% if page.category %}
+      <span class="project-category">{{ page.category }}</span>
       {% endif %}
-      {% if page.github %}
-      <a href="{{ page.github }}" target="_blank" rel="noopener" class="github-link">🔗 GitHub</a>
-      {% endif %}
-      {% if page.demo %}
-      <a href="{{ page.demo }}" target="_blank" rel="noopener" class="demo-link">🌐 在线演示</a>
-      {% endif %}
+      {% include project-status.html status=page.status %}
       {% if page.stars %}
-      <span class="project-stars">⭐ {{ page.stars }}</span>
+      <span class="project-stars">★ {{ page.stars }}</span>
       {% endif %}
     </div>
+
+    <h1>{{ page.title }}</h1>
+
+    {% if page.excerpt %}
+    <p class="project-lead">{{ page.excerpt | strip_html }}</p>
+    {% endif %}
+
+    {% if page.highlights and page.highlights.size > 0 %}
+    <ul class="project-detail-highlights">
+      {% for item in page.highlights %}
+      <li>{{ item }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+
+    {% if page.stack and page.stack.size > 0 %}
+    <div class="project-stack project-detail-stack" aria-label="技术栈">
+      {% for tech in page.stack %}
+      <span>{{ tech }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% assign has_demo = false %}
+    {% if page.demo and page.demo != "" %}{% assign has_demo = true %}{% endif %}
+    {% assign has_github = false %}
+    {% if page.github and page.github != "" %}{% assign has_github = true %}{% endif %}
+    {% if has_github or has_demo %}
+    <div class="project-hero-actions">
+      {% if has_demo %}
+      <a href="{{ page.demo }}" target="_blank" rel="noopener" class="action-primary">在线演示 ↗</a>
+      {% endif %}
+      {% if has_github %}
+      <a href="{{ page.github }}" target="_blank" rel="noopener" class="action-secondary">查看 GitHub 源码 ↗</a>
+      {% endif %}
+    </div>
+    {% endif %}
   </header>
 
   <div class="project-content">
     {{ content }}
   </div>
 
+  {% assign sorted_projects = site.projects | sort: "order" %}
+  {% assign prev_project = nil %}
+  {% assign next_project = nil %}
+  {% assign found_current = false %}
+  {% for item in sorted_projects %}
+    {% if found_current and next_project == nil %}
+      {% assign next_project = item %}
+    {% endif %}
+    {% if item.url == page.url %}
+      {% assign found_current = true %}
+    {% endif %}
+    {% unless found_current %}
+      {% assign prev_project = item %}
+    {% endunless %}
+  {% endfor %}
+
   <footer class="project-footer">
-    <a href="{{ '/projects' | relative_url }}" class="back-link">← 返回项目列表</a>
+    <nav class="project-pager" aria-label="项目翻页导航">
+      {% if prev_project %}
+      <a href="{{ prev_project.url | relative_url }}" class="project-pager-link">
+        <span>← 上一个项目</span>
+        <strong>{{ prev_project.title }}</strong>
+      </a>
+      {% else %}
+      <span class="project-pager-placeholder" aria-hidden="true"></span>
+      {% endif %}
+
+      {% if next_project %}
+      <a href="{{ next_project.url | relative_url }}" class="project-pager-link is-next">
+        <span>下一个项目 →</span>
+        <strong>{{ next_project.title }}</strong>
+      </a>
+      {% endif %}
+    </nav>
+
+    <a href="{{ '/projects/' | relative_url }}" class="back-link">← 返回全部项目</a>
   </footer>
 </article>

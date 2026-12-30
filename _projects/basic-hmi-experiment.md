@@ -1,8 +1,21 @@
 ---
 layout: project
 title: "基本人机接口实验"
+order: 7
+category: "嵌入式"
+featured: false
 status: "completed"
 github: ""
+stack:
+  - PSoC 5LP
+  - C
+  - UDB
+  - PWM
+  - HD44780 LCD
+highlights:
+  - "125 μs 硬件定时器驱动的非阻塞事件架构"
+  - "UDB 硬件门控组合高频 PWM 调光与低频闪烁"
+  - "控制寄存器写入从 ~8000 次/秒降至 ~2 次/秒"
 excerpt: "基于 PSoC 5LP 的非阻塞式人机交互系统：按键消抖、PWM 调光与闪烁、LCD 图形进度条均由事件和硬件时基协同驱动。"
 ---
 

@@ -1,0 +1,9 @@
+{%- if include.status -%}
+<span class="project-status {{ include.status }}">
+  {%- if include.status == 'completed' -%}已完成
+  {%- elsif include.status == 'active' -%}持续维护
+  {%- elsif include.status == 'ongoing' -%}进行中
+  {%- else -%}已归档
+  {%- endif -%}
+</span>
+{%- endif -%}

@@ -1,9 +1,19 @@
 ---
 layout: project
 title: "Git 学习笔记"
+order: 11
+category: "归档练习"
+featured: false
 status: "archived"
 github: "https://github.com/Icebingk/remte-repo"
-excerpt: "第一个用于学习 Git 与 GitHub 的练习仓库，记录从本地版本控制到远程仓库操作的起点。"
+stack:
+  - Git
+  - GitHub
+  - Markdown
+highlights:
+  - "工作区、暂存区、提交与远程仓库推送基础练习"
+  - "早期版本控制实践起点归档"
+excerpt: "早期用于学习 Git 与 GitHub 的基础练习仓库，记录从本地版本控制到远程仓库操作的起点。"
 ---
 
 ## 项目定位

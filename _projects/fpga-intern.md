@@ -1,9 +1,22 @@
 ---
 layout: project
 title: "FPGA 高速接口验证与顶层设计"
+order: 2
+category: "FPGA"
+featured: true
 status: "active"
 github: ""
-excerpt: "广州健飞通信实习实践：参与 PCIe、DDR、DP、MIPI 板级验证，并使用 Vivado ILA 定位链路与时序问题。"
+stack:
+  - FPGA
+  - Verilog
+  - PCIe
+  - DDR
+  - Vivado ILA
+highlights:
+  - "PCIe / DDR / DisplayPort / MIPI 板级验证"
+  - "Vivado ILA 片上抓波定位链路与时序异常"
+  - "LED / 网络 / AD 采集 / PCIe 顶层子模块集成"
+excerpt: "高速接口板卡的板级验证与顶层系统集成：覆盖 PCIe、DDR、DP、MIPI 联调，并使用 Vivado ILA 定位链路与时序问题。"
 ---
 
 ## 项目背景

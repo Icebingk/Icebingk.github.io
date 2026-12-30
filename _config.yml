@@ -5,7 +5,7 @@
 
 title:            "Icebingk"
 tagline:          "数字 IC · FPGA · 嵌入式系统"
-description:      "集成电路设计与集成系统专业学生，专注 FPGA、数字 IC、嵌入式系统与软硬协同设计"
+description:      "数字 IC、FPGA、嵌入式系统与软硬协同工程项目作品集与技术笔记"
 author:
   name:           "ADBD"
   email:          "z1520349663@163.com"
@@ -60,3 +60,4 @@ exclude:
   - README.md
   - .gitignore
   - vendor/
+  - profile-readme/

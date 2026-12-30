@@ -1,10 +1,23 @@
 ---
 layout: project
 title: "个人技术博客"
+order: 10
+category: "工具与应用"
+featured: false
 status: "active"
 github: "https://github.com/Icebingk/Icebingk.github.io"
 demo: "https://icebingk.github.io"
-excerpt: "基于 Jekyll 与 GitHub Pages 的个人技术主页，用真实项目、学习文章和交互式视觉效果组织 FPGA 与数字 IC 经历。"
+stack:
+  - Jekyll
+  - Liquid
+  - CSS
+  - JavaScript
+  - GitHub Pages
+highlights:
+  - "基于 Jekyll Collection 组织项目作品与技术博客"
+  - "零前端框架，纯 CSS 变量实现双主题与响应式布局"
+  - "GitHub Pages 自动构建与资源时间戳防缓存"
+excerpt: "基于 Jekyll 与 GitHub Pages 的静态个人主页与项目展示站，支持分类筛选、双主题切换与响应式阅读体验。"
 ---
 
 ## 项目目标
@@ -36,6 +49,67 @@ excerpt: "基于 Jekyll 与 GitHub Pages 的个人技术主页，用真实项目
 ## 发布与缓存
 
 仓库推送后由 GitHub Pages 自动构建发布。静态资源链接加入基于构建时间的版本参数，避免浏览器长期使用旧 CSS 或 JavaScript，解决“代码已更新但页面看不到效果”的缓存问题。
+
+## 核心代码节选
+
+### 1. Jekyll Collection 数据驱动项目卡片
+
+每个项目只需在 `_projects/*.md` 维护统一的 Front Matter（`order`、`category`、`highlights`、`stack` 等），公共模板 `_includes/project-card.html` 在构建期生成结构化卡片与前端搜索索引属性，避免页面间重复维护 HTML。
+
+<p class="code-caption"><strong>_includes/project-card.html</strong> · 复用的项目卡片模板</p>
+
+```liquid
+{% raw %}{% assign p = include.project %}
+{% capture search_blob %}{{ p.title }} {{ p.category }} {{ p.excerpt }} {% if p.stack %}{{ p.stack | join: ' ' }}{% endif %}{% endcapture %}
+<article class="project-card project-card-rich"
+         data-project-card
+         data-featured="{% if p.featured %}true{% else %}false{% endif %}"
+         data-category="{{ p.category | default: '其他' }}"
+         data-search="{{ search_blob | strip_html | downcase | escape }}">
+  <a href="{{ p.url | relative_url }}" class="project-card-main">
+    <div class="project-card-topline">
+      {% if p.category %}<span class="project-category">{{ p.category }}</span>{% endif %}
+      {% include project-status.html status=p.status %}
+    </div>
+    <h3>{{ p.title }}</h3>
+    {% if p.highlights and p.highlights.size > 0 %}
+    <ul class="project-highlights">
+      {% for item in p.highlights limit: 3 %}<li>{{ item }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+  </a>
+</article>{% endraw %}
+```
+
+### 2. 零框架项目分类筛选与关键词搜索
+
+首页与项目目录复用同一段原生 JS 控制器，依据 `data-category`、`data-featured` 和 `data-search` 即时过滤卡片并同步数量提示。
+
+<p class="code-caption"><strong>assets/js/main.js</strong> · 零依赖分类筛选控制器</p>
+
+```javascript
+function applyFilter() {
+  var keyword = searchInput ? searchInput.value.trim().toLowerCase() : '';
+  var visibleCount = 0;
+
+  cards.forEach(function (card) {
+    var category = card.getAttribute('data-category') || '';
+    var isFeatured = card.getAttribute('data-featured') === 'true';
+    var searchBlob = card.getAttribute('data-search') || '';
+
+    var matchesCategory =
+      activeFilter === 'all' ||
+      (activeFilter === 'featured' ? isFeatured : category === activeFilter);
+    var matchesSearch = !keyword || searchBlob.indexOf(keyword) !== -1;
+    var show = matchesCategory && matchesSearch;
+
+    card.hidden = !show;
+    if (show) visibleCount += 1;
+  });
+
+  if (emptyNotice) emptyNotice.hidden = visibleCount > 0;
+}
+```
 
 ## 当前成果
 

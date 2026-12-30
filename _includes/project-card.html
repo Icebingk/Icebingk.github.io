@@ -1,0 +1,33 @@
+{% assign p = include.project %}
+{% assign highlight_limit = include.highlight_limit | default: 3 %}
+{% assign stack_limit = include.stack_limit | default: 5 %}
+{% capture search_blob %}{{ p.title }} {{ p.category }} {{ p.excerpt }} {% if p.stack %}{{ p.stack | join: ' ' }}{% endif %} {% if p.highlights %}{{ p.highlights | join: ' ' }}{% endif %}{% endcapture %}
+<article class="project-card project-card-rich" data-project-card data-featured="{% if p.featured %}true{% else %}false{% endif %}" data-category="{{ p.category | default: '其他' }}" data-search="{{ search_blob | strip_html | downcase | escape }}"{% if include.hide_non_featured %}{% unless p.featured %} hidden{% endunless %}{% endif %}>
+  <a href="{{ p.url | relative_url }}" class="project-card-main">
+    <div class="project-card-topline">
+      {% if p.category %}<span class="project-category">{{ p.category }}</span>{% endif %}
+      {% include project-status.html status=p.status %}
+    </div>
+    <h3>{{ p.title }}</h3>
+    <p class="project-card-excerpt">{{ p.excerpt | strip_html | truncate: 118 }}</p>
+    {% if p.highlights and p.highlights.size > 0 %}
+    <ul class="project-highlights">
+      {% for item in p.highlights limit: highlight_limit %}
+      <li>{{ item }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if p.stack and p.stack.size > 0 %}
+    <div class="project-stack" aria-label="技术栈">
+      {% for tech in p.stack limit: stack_limit %}
+      <span>{{ tech }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </a>
+  <div class="project-card-actions">
+    <a href="{{ p.url | relative_url }}">查看详情 →</a>
+    {% if p.demo and p.demo != "" %}<a href="{{ p.demo }}" target="_blank" rel="noopener">在线演示 ↗</a>{% endif %}
+    {% if p.github and p.github != "" %}<a href="{{ p.github }}" target="_blank" rel="noopener">GitHub{% if p.stars %} ★ {{ p.stars }}{% endif %} ↗</a>{% endif %}
+  </div>
+</article>

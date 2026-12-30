@@ -2,123 +2,106 @@
 layout: default
 ---
 
-<section class="home-hero">
+{% assign all_projects = site.projects | sort: "order" %}
+{% assign main_projects = all_projects | where_exp: "item", "item.status != 'archived'" %}
+{% assign featured_projects = main_projects | where: "featured", true %}
+{% assign ic_projects = main_projects | where: "category", "数字 IC" %}
+{% assign fpga_projects = main_projects | where: "category", "FPGA" %}
+{% assign embedded_projects = main_projects | where: "category", "嵌入式" %}
+{% assign tool_projects = main_projects | where: "category", "工具与应用" %}
+
+<section class="home-hero home-hero-projects">
   <div class="hero-orbit" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div class="home-hero-copy">
-    <p class="eyebrow">广东工业大学 · 集成电路设计与集成系统</p>
-    <h1><span>FPGA 与数字 IC</span><br>项目记录</h1>
-    <p class="home-lead">这里整理我做过的课程、竞赛、实习和个人项目。每个项目尽量写清楚需求、本人负责的部分、使用的工具和验证结果。</p>
+    <p class="eyebrow">PROJECT PORTFOLIO · 数字 IC / FPGA / 嵌入式</p>
+    <h1><span>硬件与系统</span><br>项目作品集</h1>
+    <p class="home-lead">这里集中记录我做过的数字 IC、FPGA、嵌入式与工具类项目。每个项目聚焦系统需求、模块划分、工具链实现与实际验证结果。</p>
 
     <div class="home-actions">
-      <a href="{{ '/projects/' | relative_url }}" class="action-primary">查看项目</a>
-      <a href="{{ '/about/' | relative_url }}" class="action-secondary">查看经历与技能</a>
+      <a href="#featured-projects" class="action-primary">浏览精选项目</a>
+      <a href="{{ '/projects/' | relative_url }}" class="action-secondary">查看全部项目（{{ main_projects | size }}）</a>
     </div>
-    <a class="scroll-cue" href="#actual-work"><span>向下探索</span><i aria-hidden="true">↓</i></a>
 
     <div class="hero-skills" aria-label="主要技术">
       <span class="skill-tag">Verilog / SystemVerilog</span>
-      <span class="skill-tag">Vivado / ModelSim</span>
+      <span class="skill-tag">Vivado / ILA</span>
       <span class="skill-tag">Design Compiler / ICC</span>
-      <span class="skill-tag">STM32 / RISC-V</span>
+      <span class="skill-tag">RISC-V / STM32</span>
       <span class="skill-tag">Python / Tcl</span>
     </div>
   </div>
 
-  <aside class="profile-card" aria-label="个人概览">
-    <div class="profile-card-top">
-      <img src="{{ '/assets/images/avatar.svg' | relative_url }}" alt="Icebingk 头像" width="76" height="76">
+  <aside class="profile-card project-overview-card" aria-label="项目方向总览">
+    <div class="project-overview-head">
       <div>
-        <p class="profile-name">ADBD</p>
-        <p class="profile-role">2023 级 · 集成电路学院</p>
-        <span class="availability"><span></span>方向：FPGA / 数字 IC</span>
+        <p class="overview-kicker">PROJECT MAP</p>
+        <p class="profile-name">{{ main_projects | size }} 个核心项目</p>
       </div>
+      <span class="availability"><span></span>持续整理</span>
     </div>
-    <div class="profile-stats">
-      <div><strong data-count="4" data-decimals="1">4.0</strong><span>平均绩点</span></div>
-      <div><strong data-count="4" data-suffix=" 项">4 项</strong><span>竞赛获奖</span></div>
-      <div><strong data-count="{{ site.projects | size }}" data-suffix=" 个">{{ site.projects | size }} 个</strong><span>项目记录</span></div>
-      <div><strong data-count="1" data-suffix=" 段">1 段</strong><span>FPGA 实习</span></div>
+    <div class="profile-stats project-overview-grid">
+      <a href="#featured-projects" class="overview-stat" data-jump-filter="数字 IC">
+        <strong>{{ ic_projects | size }} 项</strong>
+        <span>数字 IC · RTL 到 GDSII</span>
+      </a>
+      <a href="#featured-projects" class="overview-stat" data-jump-filter="FPGA">
+        <strong>{{ fpga_projects | size }} 项</strong>
+        <span>FPGA · 高速接口与软核</span>
+      </a>
+      <a href="#featured-projects" class="overview-stat" data-jump-filter="嵌入式">
+        <strong>{{ embedded_projects | size }} 项</strong>
+        <span>嵌入式 · 信号链与交互</span>
+      </a>
+      <a href="#featured-projects" class="overview-stat" data-jump-filter="工具与应用">
+        <strong>{{ tool_projects | size }} 项</strong>
+        <span>工具 · 题库与站点</span>
+      </a>
     </div>
-    <a href="https://github.com/{{ site.author.github }}" target="_blank" rel="noopener" class="profile-github">查看 GitHub：{{ site.author.github }} ↗</a>
+    <a href="https://github.com/{{ site.author.github }}?tab=repositories" target="_blank" rel="noopener" class="profile-github">查看 GitHub 全部仓库 ↗</a>
   </aside>
 </section>
 
-<section class="proof-strip" aria-label="项目数据">
-  <div><strong>64-Byte FIFO</strong><span>UART 数字 IC 项目</span></div>
-  <div><strong data-count="0.09" data-decimals="2" data-suffix=" ns">0.09 ns</strong><span>布局布线后全局时钟偏差</span></div>
-  <div><strong data-count="4" data-suffix=" 类高速接口">4 类高速接口</strong><span>PCIe / DDR / DP / MIPI 板级验证</span></div>
-  <div><strong data-count="764" data-suffix=" 道题">764 道题</strong><span>个人整理的面试知识题库</span></div>
-</section>
-
-<section class="home-section" id="actual-work">
+<section class="home-section home-projects-section" id="featured-projects" data-project-filter-root data-default-filter="featured">
   <div class="section-heading">
-    <div><p class="section-kicker">具体工作</p><h2>我实际做过什么</h2></div>
-    <a href="{{ '/about/' | relative_url }}">完整经历 →</a>
+    <div>
+      <p class="section-kicker">CORE PROJECTS</p>
+      <h2>核心项目</h2>
+    </div>
+    <a href="{{ '/projects/' | relative_url }}">完整目录与搜索 →</a>
   </div>
-  <div class="capability-grid">
-    <article class="capability-card">
-      <span class="capability-index">01</span>
-      <h3>UART 数字 IC 全流程</h3>
-      <p>独立设计带 64-Byte FIFO 的 115200 bps UART，完成 RTL、仿真、DC 综合、ICC 布局布线、STA、DRC/LVS 和 GDSII 导出。</p>
-      <div class="capability-tags"><span>Verilog</span><span>DC</span><span>ICC</span><span>STA</span></div>
-    </article>
-    <article class="capability-card">
-      <span class="capability-index">02</span>
-      <h3>FPGA 模块与系统集成</h3>
-      <p>实现或参与 SRAM 控制、FIR、ADC/DAC、HDMI、SPI、I²C、UART 等模块，并完成 FPGA 与 STM32 的系统联调。</p>
-      <div class="capability-tags"><span>Vivado</span><span>ModelSim</span><span>FPGA</span><span>STM32</span></div>
-    </article>
-    <article class="capability-card">
-      <span class="capability-index">03</span>
-      <h3>高速接口验证与顶层设计</h3>
-      <p>实习期间参与 PCIe、DDR、DP、MIPI 板级验证，使用 Vivado ILA 定位问题，并整合 LED、网络、AD 采集和 PCIe 子模块。</p>
-      <div class="capability-tags"><span>PCIe</span><span>DDR</span><span>ILA</span><span>板级调试</span></div>
-    </article>
-  </div>
-</section>
 
-<section class="home-section">
-  <div class="section-heading">
-    <div><p class="section-kicker">项目</p><h2>代表项目</h2></div>
-    <a href="{{ '/projects/' | relative_url }}">查看全部 →</a>
+  <div class="project-toolbar compact-toolbar">
+    <div class="filter-pills" role="tablist" aria-label="筛选首页展示的项目">
+      <button type="button" class="filter-pill is-active" data-filter="featured" aria-pressed="true">精选 <span>{{ featured_projects | size }}</span></button>
+      <button type="button" class="filter-pill" data-filter="all" aria-pressed="false">全部 <span>{{ main_projects | size }}</span></button>
+      <button type="button" class="filter-pill" data-filter="数字 IC" aria-pressed="false">数字 IC <span>{{ ic_projects | size }}</span></button>
+      <button type="button" class="filter-pill" data-filter="FPGA" aria-pressed="false">FPGA <span>{{ fpga_projects | size }}</span></button>
+      <button type="button" class="filter-pill" data-filter="嵌入式" aria-pressed="false">嵌入式 <span>{{ embedded_projects | size }}</span></button>
+      <button type="button" class="filter-pill" data-filter="工具与应用" aria-pressed="false">工具与应用 <span>{{ tool_projects | size }}</span></button>
+    </div>
   </div>
-  <div class="project-grid project-grid-featured">
-    {% assign featured_slugs = "nowcoder-quiz,uart-asic,national-electronic-competition" | split: "," %}
-    {% for featured_slug in featured_slugs %}
-      {% assign project = site.projects | where: "slug", featured_slug | first %}
-      {% if project %}
-      <article class="project-card project-card-rich">
-        <a href="{{ project.url | relative_url }}" class="project-card-main">
-          <div class="project-card-header">
-            <h3>{{ project.title }}</h3>
-            {% if project.status %}<span class="project-status {{ project.status }}">{% if project.status == 'completed' %}已完成{% elsif project.status == 'active' %}持续维护{% elsif project.status == 'ongoing' %}进行中{% else %}已归档{% endif %}</span>{% endif %}
-          </div>
-          <p>{{ project.excerpt | strip_html | truncate: 108 }}</p>
-        </a>
-        <div class="project-card-actions">
-          <a href="{{ project.url | relative_url }}">查看记录</a>
-          {% if project.demo %}<a href="{{ project.demo }}" target="_blank" rel="noopener">在线使用 ↗</a>{% elsif project.github %}<a href="{{ project.github }}" target="_blank" rel="noopener">查看代码 ↗</a>{% endif %}
-        </div>
-      </article>
-      {% endif %}
+
+  <div class="project-grid project-grid-wide" data-project-list>
+    {% for project in main_projects %}
+      {% include project-card.html project=project highlight_limit=3 stack_limit=4 hide_non_featured=true %}
     {% endfor %}
   </div>
 </section>
 
 <section class="home-section home-two-column">
   <div class="focus-panel">
-    <p class="section-kicker">工作方式</p>
-    <h2>我如何完成一个硬件项目</h2>
+    <p class="section-kicker">WORKFLOW</p>
+    <h2>项目推进方式</h2>
     <ul class="focus-list">
-      <li><span>01</span><div><strong>先读手册和时序图</strong><p>明确接口、时钟、复位、吞吐率和异常条件，再划分模块。</p></div></li>
-      <li><span>02</span><div><strong>先仿真，再上板</strong><p>用 testbench 检查功能；上板后结合 ILA、示波器和逻辑分析仪定位问题。</p></div></li>
-      <li><span>03</span><div><strong>保留脚本和记录</strong><p>使用 Python、Tcl 和 Git 保存参数生成、构建流程、测试结论与版本变化。</p></div></li>
+      <li><span>01</span><div><strong>先读手册与时序图</strong><p>明确接口协议、时钟域、复位策略、带宽和异常边界，再拆分 RTL 与软件模块。</p></div></li>
+      <li><span>02</span><div><strong>先仿真，再上板定位</strong><p>用 Testbench 覆盖边界条件；板级联调结合 Vivado ILA、示波器和逻辑分析仪逐段排查。</p></div></li>
+      <li><span>03</span><div><strong>保留脚本与复盘记录</strong><p>借助 Python、Tcl 与 Git 固化系数生成、EDA 构建脚本、测试数据与版本演进。</p></div></li>
     </ul>
   </div>
 
   <div class="latest-panel">
     <div class="section-heading compact">
-      <div><p class="section-kicker">技术记录</p><h2>最近文章</h2></div>
+      <div><p class="section-kicker">TECHNICAL NOTES</p><h2>技术笔记</h2></div>
       <a href="{{ '/blog/' | relative_url }}">全部文章 →</a>
     </div>
     <div class="latest-posts">
@@ -134,15 +117,22 @@ layout: default
 </section>
 
 <section class="home-cta">
-  <div><p class="section-kicker">个人工具</p><h2>我整理的牛客专项题库</h2><p>收录 764 道数字电路、Verilog 与 FPGA/CPLD 知识题。支持逐题作答、错题筛选、收藏、资料阅读和跨设备进度合并。</p></div>
-  <a href="https://icebingk.github.io/nowcoder-quiz/" target="_blank" rel="noopener" class="action-primary">打开题库 ↗</a>
+  <div>
+    <p class="section-kicker">LIVE PROJECT</p>
+    <h2>牛客专项知识题库</h2>
+    <p>整理 764 道数字电路、Verilog 与 FPGA/CPLD 题目，支持逐题作答、错题筛选、代码块高亮与跨设备云同步。</p>
+  </div>
+  <div class="contact-actions">
+    <a href="{{ '/projects/nowcoder-quiz/' | relative_url }}" class="action-secondary">查看设计说明</a>
+    <a href="https://icebingk.github.io/nowcoder-quiz/" target="_blank" rel="noopener" class="action-primary">在线使用 ↗</a>
+  </div>
 </section>
 
 <section class="contact-banner">
   <div>
-    <p class="section-kicker">代码与联系</p>
-    <h2>查看源码或联系我</h2>
-    <p>公开项目放在 GitHub。关于 FPGA、数字 IC、嵌入式项目的问题，可以通过邮件联系。</p>
+    <p class="section-kicker">CODE & CONTACT</p>
+    <h2>源码与交流</h2>
+    <p>开源代码与工具项目维护在 GitHub；关于数字 IC、FPGA 或嵌入式项目细节，欢迎通过邮件交流。</p>
   </div>
   <div class="contact-actions">
     <a href="https://github.com/{{ site.author.github }}" target="_blank" rel="noopener" class="action-secondary">GitHub ↗</a>
