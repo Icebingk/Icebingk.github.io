@@ -42,41 +42,156 @@
     document.body.removeChild(ta);
   }
 
-  /* ---- 首页交互式代码展示窗 ---- */
+  /* ---- 首页交互式代码展示窗（逐行显影 + 自动轮播 + 悬停暂停） ---- */
   function initCodeShowcase() {
     var stages = document.querySelectorAll('[data-code-showcase]');
     if (!stages.length) return;
+    var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     stages.forEach(function (stage) {
       var tabs = Array.prototype.slice.call(stage.querySelectorAll('[data-stage-tab]'));
       var panels = Array.prototype.slice.call(stage.querySelectorAll('[data-stage-panel]'));
+      var autoplayBtn = stage.querySelector('[data-stage-autoplay]');
+      var autoplayLabel = stage.querySelector('[data-autoplay-label]');
+      var progressBar = stage.querySelector('[data-stage-progress]');
+      var DURATION = 6500;
+      var activeIndex = 0;
+      var autoplayEnabled = !reducedMotion;
+      var isHovering = false;
+      var isVisible = true;
+      var remaining = DURATION;
+      var startedAt = 0;
+      var timerId = 0;
 
-      // 为每个代码面板自动包裹行号容器
+      stage.style.setProperty('--stage-duration', DURATION + 'ms');
+
+      // 为每个代码面板包裹行号容器与逐行动画序号
       panels.forEach(function (panel) {
         var code = panel.querySelector('.stage-code code');
         if (!code || code.dataset.lined) return;
         var lines = code.innerHTML.replace(/\r\n/g, '\n').split('\n');
-        code.innerHTML = lines.map(function (line) {
-          return '<span class="code-line">' + (line || ' ') + '</span>';
+        code.innerHTML = lines.map(function (line, idx) {
+          return '<span class="code-line" style="--line-i:' + idx + '">' + (line || ' ') + '</span>';
         }).join('');
         code.dataset.lined = '1';
       });
 
-      tabs.forEach(function (tab) {
+      function triggerPanelAnimation(panel) {
+        if (reducedMotion || !panel) return;
+        panel.classList.remove('is-animating');
+        void panel.offsetWidth;
+        panel.classList.add('is-animating');
+      }
+
+      function clearTimer() {
+        if (timerId) {
+          clearTimeout(timerId);
+          timerId = 0;
+        }
+      }
+
+      function resetProgressBar() {
+        if (!progressBar) return;
+        progressBar.classList.remove('is-running');
+        void progressBar.offsetWidth;
+        if (autoplayEnabled && !reducedMotion) {
+          progressBar.classList.add('is-running');
+        }
+      }
+
+      function scheduleNext(delay) {
+        clearTimer();
+        if (!autoplayEnabled || isHovering || !isVisible || reducedMotion) return;
+        startedAt = performance.now();
+        timerId = setTimeout(function () {
+          remaining = DURATION;
+          activateTab((activeIndex + 1) % tabs.length, true);
+        }, delay);
+      }
+
+      function syncAutoplayUi() {
+        if (!autoplayBtn) return;
+        autoplayBtn.classList.toggle('is-playing', autoplayEnabled);
+        autoplayBtn.setAttribute('aria-pressed', autoplayEnabled ? 'true' : 'false');
+        if (autoplayLabel) {
+          autoplayLabel.textContent = autoplayEnabled ? (isHovering ? '悬停暂停' : '演示中') : '已暂停';
+        }
+        stage.classList.toggle('is-paused', !autoplayEnabled || isHovering || !isVisible);
+      }
+
+      function activateTab(index, restartProgress) {
+        activeIndex = index;
+        var target = tabs[index].getAttribute('data-stage-tab');
+        tabs.forEach(function (item, idx) {
+          var active = idx === index;
+          item.classList.toggle('is-active', active);
+          item.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        panels.forEach(function (panel) {
+          var show = panel.getAttribute('data-stage-panel') === target;
+          panel.hidden = !show;
+          panel.classList.toggle('is-active', show);
+          if (show) triggerPanelAnimation(panel);
+        });
+        remaining = DURATION;
+        if (restartProgress) resetProgressBar();
+        syncAutoplayUi();
+        scheduleNext(remaining);
+      }
+
+      tabs.forEach(function (tab, idx) {
         tab.addEventListener('click', function () {
-          var target = tab.getAttribute('data-stage-tab');
-          tabs.forEach(function (item) {
-            var active = item === tab;
-            item.classList.toggle('is-active', active);
-            item.setAttribute('aria-selected', active ? 'true' : 'false');
-          });
-          panels.forEach(function (panel) {
-            var show = panel.getAttribute('data-stage-panel') === target;
-            panel.hidden = !show;
-            panel.classList.toggle('is-active', show);
-          });
+          activateTab(idx, true);
         });
       });
+
+      if (autoplayBtn) {
+        autoplayBtn.addEventListener('click', function () {
+          autoplayEnabled = !autoplayEnabled;
+          remaining = DURATION;
+          clearTimer();
+          if (autoplayEnabled) {
+            resetProgressBar();
+            scheduleNext(remaining);
+          } else if (progressBar) {
+            progressBar.classList.remove('is-running');
+          }
+          syncAutoplayUi();
+        });
+      }
+
+      stage.addEventListener('mouseenter', function () {
+        isHovering = true;
+        if (timerId) {
+          remaining = Math.max(400, remaining - (performance.now() - startedAt));
+          clearTimer();
+        }
+        syncAutoplayUi();
+      });
+
+      stage.addEventListener('mouseleave', function () {
+        isHovering = false;
+        syncAutoplayUi();
+        scheduleNext(remaining);
+      });
+
+      if ('IntersectionObserver' in window) {
+        var stageObserver = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            isVisible = entry.isIntersecting;
+            if (!isVisible) {
+              if (timerId) {
+                remaining = Math.max(400, remaining - (performance.now() - startedAt));
+                clearTimer();
+              }
+            } else {
+              scheduleNext(remaining);
+            }
+            syncAutoplayUi();
+          });
+        }, { threshold: 0.25 });
+        stageObserver.observe(stage);
+      }
 
       stage.querySelectorAll('[data-stage-copy]').forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -96,6 +211,12 @@
           });
         });
       });
+
+      // 首屏首次触发逐行动画与轮播进度
+      triggerPanelAnimation(panels[0]);
+      if (autoplayEnabled) resetProgressBar();
+      syncAutoplayUi();
+      scheduleNext(DURATION);
     });
   }
 
@@ -242,9 +363,11 @@
         copyText(text, function () {
           btn.textContent = '已复制 ✓';
           btn.classList.add('is-copied');
+          block.classList.add('just-copied');
           setTimeout(function () {
             btn.textContent = '复制代码';
             btn.classList.remove('is-copied');
+            block.classList.remove('just-copied');
           }, 1600);
         });
       });
@@ -283,6 +406,15 @@
       item.style.setProperty('--reveal-delay', Math.min(index % 3, 2) * 60 + 'ms');
     });
 
+    var codeRevealItems = Array.prototype.slice.call(
+      document.querySelectorAll('.project-content .highlighter-rouge, .post-content .highlighter-rouge')
+    ).filter(function (block) {
+      return !block.closest('details');
+    });
+    codeRevealItems.forEach(function (block) {
+      block.classList.add('code-reveal');
+    });
+
     var observer = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (!entry.isIntersecting) return;
@@ -292,6 +424,7 @@
     }, { threshold: 0.06, rootMargin: '0px 0px -24px' });
 
     revealItems.forEach(function (item) { observer.observe(item); });
+    codeRevealItems.forEach(function (block) { observer.observe(block); });
   }
 
   function init() {

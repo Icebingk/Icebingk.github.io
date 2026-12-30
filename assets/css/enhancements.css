@@ -1224,3 +1224,198 @@ html.motion-ready .reveal-item.is-visible {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
   html.motion-ready .reveal-item, html.motion-ready .reveal-item.is-visible { opacity: 1; transform: none; }
 }
+
+
+/* ============================================================
+ * Code Showcase Motion & Interactive IDE Feedback
+ * ============================================================ */
+.stage-autoplay-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+  padding: .2rem .56rem;
+  border: 1px solid rgba(148, 163, 184, .22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .04);
+  color: #94a3b8;
+  font-family: var(--font-mono);
+  font-size: .68rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  flex: 0 0 auto;
+  transition: color var(--transition), border-color var(--transition), background var(--transition);
+}
+.stage-autoplay-btn:hover {
+  border-color: #38bdf8;
+  color: #e2e8f0;
+}
+.stage-autoplay-btn.is-playing {
+  border-color: rgba(56, 189, 248, .38);
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, .1);
+}
+.autoplay-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #64748b;
+}
+.stage-autoplay-btn.is-playing .autoplay-dot {
+  background: #38bdf8;
+  box-shadow: 0 0 0 0 rgba(56, 189, 248, .65);
+  animation: stage-dot-pulse 1.8s ease-out infinite;
+}
+
+.stage-progress-track {
+  position: relative;
+  height: 2px;
+  width: 100%;
+  background: rgba(148, 163, 184, .12);
+  overflow: hidden;
+}
+.stage-progress-bar {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, #38bdf8 0%, #818cf8 100%);
+}
+.stage-progress-bar.is-running {
+  animation: stage-progress-fill var(--stage-duration, 6500ms) linear forwards;
+}
+.code-stage.is-paused .stage-progress-bar.is-running {
+  animation-play-state: paused;
+}
+
+.stage-panel {
+  position: relative;
+}
+.stage-panel.is-animating::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 34px;
+  height: 68px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(56, 189, 248, .14), transparent);
+  animation: stage-scan-sweep .68s cubic-bezier(.22, .61, .36, 1) forwards;
+}
+
+.stage-code .code-line {
+  border-radius: 5px;
+  transition: background .14s ease, color .14s ease;
+}
+.stage-code .code-line:hover {
+  background: rgba(56, 189, 248, .09);
+}
+.stage-code .code-line:hover::before {
+  color: #7dd3fc;
+}
+
+.stage-panel.is-animating .stage-code .code-line {
+  opacity: 0;
+  transform: translateX(-8px);
+  animation: code-line-in .32s cubic-bezier(.2, .8, .2, 1) forwards;
+  animation-delay: calc(var(--line-i, 0) * 20ms);
+}
+
+.stage-code .code-line:last-child::after {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 1.05em;
+  margin-left: 5px;
+  vertical-align: text-bottom;
+  border-radius: 1.5px;
+  background: #38bdf8;
+  animation: ide-caret-blink 1.05s steps(2, start) infinite;
+}
+
+/* Digital clock signal wave indicator in editor status bar */
+.stage-desc {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+}
+.sig-wave {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+  flex: 0 0 auto;
+}
+.sig-wave i {
+  display: block;
+  width: 2px;
+  height: 4px;
+  border-radius: 1px;
+  background: #38bdf8;
+  animation: sig-pulse 1.35s ease-in-out infinite;
+}
+.sig-wave i:nth-child(2) { animation-delay: .18s; }
+.sig-wave i:nth-child(3) { animation-delay: .36s; }
+.sig-wave i:nth-child(4) { animation-delay: .54s; }
+
+/* Detail page IDE code frame entrance & copy highlight */
+.project-content .highlighter-rouge,
+.post-content .highlighter-rouge {
+  transition: transform .45s cubic-bezier(.2, .8, .2, 1), opacity .45s ease, border-color .25s ease, box-shadow .25s ease;
+}
+html.motion-ready .project-content .highlighter-rouge.code-reveal,
+html.motion-ready .post-content .highlighter-rouge.code-reveal {
+  opacity: 0;
+  transform: translateY(14px);
+}
+html.motion-ready .project-content .highlighter-rouge.code-reveal.is-visible,
+html.motion-ready .post-content .highlighter-rouge.code-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.highlighter-rouge.just-copied {
+  border-color: rgba(52, 211, 153, .65);
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, .16), 0 14px 34px -12px rgba(15, 23, 42, .3);
+}
+
+@keyframes code-line-in {
+  from { opacity: 0; transform: translateX(-8px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes stage-scan-sweep {
+  from { transform: translateY(0); opacity: .95; }
+  to   { transform: translateY(250px); opacity: 0; }
+}
+@keyframes stage-progress-fill {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+@keyframes ide-caret-blink {
+  0%, 49%  { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+@keyframes stage-dot-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(56, 189, 248, .65); }
+  70%, 100% { box-shadow: 0 0 0 6px rgba(56, 189, 248, 0); }
+}
+@keyframes sig-pulse {
+  0%, 100% { height: 4px; opacity: .45; }
+  50%      { height: 11px; opacity: 1; }
+}
+
+@media (max-width: 520px) {
+  .stage-autoplay-btn [data-autoplay-label] { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-panel.is-animating::after,
+  .stage-panel.is-animating .stage-code .code-line,
+  .stage-code .code-line:last-child::after,
+  .stage-progress-bar.is-running,
+  .stage-autoplay-btn.is-playing .autoplay-dot,
+  .sig-wave i { animation: none !important; opacity: 1 !important; transform: none !important; }
+  html.motion-ready .project-content .highlighter-rouge.code-reveal,
+  html.motion-ready .post-content .highlighter-rouge.code-reveal { opacity: 1; transform: none; }
+}

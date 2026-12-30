@@ -63,7 +63,12 @@ layout: default
         <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage-tab="fir">FIR.v</button>
         <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage-tab="sync">sync_merge.js</button>
       </div>
+      <button type="button" class="stage-autoplay-btn is-playing" data-stage-autoplay aria-pressed="true" title="暂停或恢复代码自动轮播">
+        <span class="autoplay-dot" aria-hidden="true"></span>
+        <span data-autoplay-label>演示中</span>
+      </button>
     </div>
+    <div class="stage-progress-track" aria-hidden="true"><span class="stage-progress-bar" data-stage-progress></span></div>
 
     <div class="code-stage-panels">
       <div class="stage-panel is-active" role="tabpanel" data-stage-panel="uart">
@@ -97,7 +102,7 @@ layout: default
 <span class="tk-kw">assign</span> check_val = (CHECK_BIT == <span class="tk-str">"Odd"</span>) ? ~^rx_temp : ^rx_temp;
 <span class="tk-kw">assign</span> rx_data   = rx_data_vld ? rx_temp : <span class="tk-num">8'd0</span>;</code></pre>
         <div class="stage-footer">
-          <span class="stage-desc">UART 全流程 IC · RTL→GDSII · Setup +9.77 ns</span>
+          <span class="stage-desc"><span class="sig-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>UART 全流程 IC · RTL→GDSII · Setup +9.77 ns</span>
           <a href="{{ '/projects/uart-asic/' | relative_url }}">查看完整项目 →</a>
         </div>
       </div>
@@ -136,7 +141,7 @@ layout: default
     <span class="tk-kw">endcase</span>
 <span class="tk-kw">end</span></code></pre>
         <div class="stage-footer">
-          <span class="stage-desc">16 端口共享 SRAM 控制器 · 300 MHz · WRR / SP QoS</span>
+          <span class="stage-desc"><span class="sig-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>16 端口共享 SRAM 控制器 · 300 MHz · WRR / SP QoS</span>
           <a href="{{ '/projects/sram-controller/' | relative_url }}">查看完整项目 →</a>
         </div>
       </div>
@@ -174,7 +179,7 @@ layout: default
     <span class="tk-kw">end</span>
 <span class="tk-kw">end</span></code></pre>
         <div class="stage-footer">
-          <span class="stage-desc">2025 全国电赛 · FPGA + STM32 混合信号链</span>
+          <span class="stage-desc"><span class="sig-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>2025 全国电赛 · FPGA + STM32 混合信号链</span>
           <a href="{{ '/projects/national-electronic-competition/' | relative_url }}">查看完整项目 →</a>
         </div>
       </div>
@@ -209,7 +214,7 @@ layout: default
     : <span class="tk-fn">conflictResolver</span>(localValue, remoteValue);
 }</code></pre>
         <div class="stage-footer">
-          <span class="stage-desc">牛客专项知识题库 · 764 题 · 本地优先 + Supabase 同步</span>
+          <span class="stage-desc"><span class="sig-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>牛客专项知识题库 · 764 题 · 本地优先 + Supabase 同步</span>
           <a href="{{ '/projects/nowcoder-quiz/' | relative_url }}">查看完整项目 →</a>
         </div>
       </div>
