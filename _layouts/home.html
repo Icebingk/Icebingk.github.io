@@ -9,55 +9,211 @@ layout: default
 {% assign fpga_projects = main_projects | where: "category", "FPGA" %}
 {% assign embedded_projects = main_projects | where: "category", "嵌入式" %}
 {% assign tool_projects = main_projects | where: "category", "工具与应用" %}
+{% assign code_count = 0 %}
+{% for proj in main_projects %}
+  {% if proj.content contains "code-caption" %}
+    {% assign code_count = code_count | plus: 1 %}
+  {% endif %}
+{% endfor %}
 
-<section class="home-hero home-hero-projects">
-  <div class="hero-orbit" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<section class="home-hero home-hero-studio">
   <div class="home-hero-copy">
-    <p class="eyebrow">PROJECT PORTFOLIO · 数字 IC / FPGA / 嵌入式</p>
-    <h1><span>硬件与系统</span><br>项目作品集</h1>
-    <p class="home-lead">这里集中记录我做过的数字 IC、FPGA、嵌入式与工具类项目。每个项目聚焦系统需求、模块划分、工具链实现与实际验证结果。</p>
+    <div class="hero-status-pill">
+      <span class="pulse-dot" aria-hidden="true"></span>
+      <span>{{ main_projects | size }} 个核心项目 · {{ code_count }} 个附真实源码</span>
+    </div>
+    <h1><span>数字 IC · FPGA</span><br>工程项目与源码</h1>
+    <p class="home-lead">集中整理数字 IC、FPGA、嵌入式与工具类工程实践。每个项目呈现架构拆解、核心 RTL / 软件代码节选与实际验证结果。</p>
 
     <div class="home-actions">
-      <a href="#featured-projects" class="action-primary">浏览精选项目</a>
-      <a href="{{ '/projects/' | relative_url }}" class="action-secondary">查看全部项目（{{ main_projects | size }}）</a>
+      <a href="#featured-projects" class="action-primary">浏览核心项目</a>
+      <a href="{{ '/projects/' | relative_url }}" class="action-secondary">全部项目目录（{{ main_projects | size }}）</a>
     </div>
 
-    <div class="hero-skills" aria-label="主要技术">
-      <span class="skill-tag">Verilog / SystemVerilog</span>
-      <span class="skill-tag">Vivado / ILA</span>
-      <span class="skill-tag">Design Compiler / ICC</span>
-      <span class="skill-tag">RISC-V / STM32</span>
-      <span class="skill-tag">Python / Tcl</span>
+    <div class="domain-strip" aria-label="按技术方向快速跳转">
+      <a href="#featured-projects" class="domain-chip cat-ic" data-jump-filter="数字 IC">
+        <span class="domain-dot" aria-hidden="true"></span>
+        <strong>数字 IC</strong>
+        <em>{{ ic_projects | size }}</em>
+      </a>
+      <a href="#featured-projects" class="domain-chip cat-fpga" data-jump-filter="FPGA">
+        <span class="domain-dot" aria-hidden="true"></span>
+        <strong>FPGA</strong>
+        <em>{{ fpga_projects | size }}</em>
+      </a>
+      <a href="#featured-projects" class="domain-chip cat-embedded" data-jump-filter="嵌入式">
+        <span class="domain-dot" aria-hidden="true"></span>
+        <strong>嵌入式</strong>
+        <em>{{ embedded_projects | size }}</em>
+      </a>
+      <a href="#featured-projects" class="domain-chip cat-tools" data-jump-filter="工具与应用">
+        <span class="domain-dot" aria-hidden="true"></span>
+        <strong>工具与应用</strong>
+        <em>{{ tool_projects | size }}</em>
+      </a>
     </div>
   </div>
 
-  <aside class="profile-card project-overview-card" aria-label="项目方向总览">
-    <div class="project-overview-head">
-      <div>
-        <p class="overview-kicker">PROJECT MAP</p>
-        <p class="profile-name">{{ main_projects | size }} 个核心项目</p>
+  <aside class="code-stage" data-code-showcase aria-label="精选项目真实代码预览">
+    <div class="code-stage-chrome">
+      <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="code-stage-tabs" role="tablist" aria-label="切换代码文件">
+        <button type="button" class="stage-tab is-active" role="tab" aria-selected="true" data-stage-tab="uart">uart_rx.v</button>
+        <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage-tab="ecc">ecc_64_72.v</button>
+        <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage-tab="fir">FIR.v</button>
+        <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage-tab="sync">sync_merge.js</button>
       </div>
-      <span class="availability"><span></span>持续整理</span>
     </div>
-    <div class="profile-stats project-overview-grid">
-      <a href="#featured-projects" class="overview-stat" data-jump-filter="数字 IC">
-        <strong>{{ ic_projects | size }} 项</strong>
-        <span>数字 IC · RTL 到 GDSII</span>
-      </a>
-      <a href="#featured-projects" class="overview-stat" data-jump-filter="FPGA">
-        <strong>{{ fpga_projects | size }} 项</strong>
-        <span>FPGA · 高速接口与软核</span>
-      </a>
-      <a href="#featured-projects" class="overview-stat" data-jump-filter="嵌入式">
-        <strong>{{ embedded_projects | size }} 项</strong>
-        <span>嵌入式 · 信号链与交互</span>
-      </a>
-      <a href="#featured-projects" class="overview-stat" data-jump-filter="工具与应用">
-        <strong>{{ tool_projects | size }} 项</strong>
-        <span>工具 · 题库与站点</span>
-      </a>
+
+    <div class="code-stage-panels">
+      <div class="stage-panel is-active" role="tabpanel" data-stage-panel="uart">
+        <div class="stage-meta-bar">
+          <span class="stage-path">uart / src / <strong>uart_rx.v</strong></span>
+          <div class="stage-meta-right">
+            <span class="stage-lang">Verilog</span>
+            <button type="button" class="stage-copy-btn" data-stage-copy>复制</button>
+          </div>
+        </div>
+        <pre class="stage-code"><code><span class="tk-cm">// 两级同步器捕获起始位下降沿，抑制亚稳态与毛刺</span>
+<span class="tk-kw">always</span> @(<span class="tk-kw">posedge</span> sys_clk <span class="tk-kw">or</span> <span class="tk-kw">negedge</span> rst_n) <span class="tk-kw">begin</span>
+    <span class="tk-kw">if</span> (!rst_n) <span class="tk-kw">begin</span>
+        rx_r1 &lt;= <span class="tk-num">1'b1</span>;
+        rx_r2 &lt;= <span class="tk-num">1'b1</span>;
+    <span class="tk-kw">end</span> <span class="tk-kw">else</span> <span class="tk-kw">begin</span>
+        rx_r1 &lt;= rx;
+        rx_r2 &lt;= rx_r1;
+    <span class="tk-kw">end</span>
+<span class="tk-kw">end</span>
+<span class="tk-kw">assign</span> rx_nege = ~rx_r1 &amp;&amp; rx_r2;
+
+<span class="tk-cm">// 波特率周期中点采样 (115200 bps @ 50 MHz)</span>
+<span class="tk-kw">always</span> @(<span class="tk-kw">posedge</span> sys_clk <span class="tk-kw">or</span> <span class="tk-kw">negedge</span> rst_n) <span class="tk-kw">begin</span>
+    <span class="tk-kw">if</span> (!rst_n)
+        rx_temp &lt;= <span class="tk-num">8'd0</span>;
+    <span class="tk-kw">else if</span> (cstate == DATA &amp;&amp; cnt_baud == (MAX_1bit &gt;&gt; <span class="tk-num">1</span>))
+        rx_temp[cnt_bit] &lt;= rx_r1;
+<span class="tk-kw">end</span>
+
+<span class="tk-kw">assign</span> check_val = (CHECK_BIT == <span class="tk-str">"Odd"</span>) ? ~^rx_temp : ^rx_temp;
+<span class="tk-kw">assign</span> rx_data   = rx_data_vld ? rx_temp : <span class="tk-num">8'd0</span>;</code></pre>
+        <div class="stage-footer">
+          <span class="stage-desc">UART 全流程 IC · RTL→GDSII · Setup +9.77 ns</span>
+          <a href="{{ '/projects/uart-asic/' | relative_url }}">查看完整项目 →</a>
+        </div>
+      </div>
+
+      <div class="stage-panel" role="tabpanel" data-stage-panel="ecc" hidden>
+        <div class="stage-meta-bar">
+          <span class="stage-path">sram_controller / src / rtl / core / <strong>mem_ecc_check_o_new.v</strong></span>
+          <div class="stage-meta-right">
+            <span class="stage-lang">Verilog</span>
+            <button type="button" class="stage-copy-btn" data-stage-copy>复制</button>
+          </div>
+        </div>
+        <pre class="stage-code"><code><span class="tk-cm">// Hamming (72, 64) SEC-DED 伴随式计算与单比特自动纠错</span>
+<span class="tk-kw">always</span> @(*) <span class="tk-kw">begin</span>
+    chkbits_comp = (!sram_rst) ? <span class="tk-num">8'b0</span> : (chkbits_new ^ chkbits_old);
+<span class="tk-kw">end</span>
+
+<span class="tk-kw">always</span> @(*) <span class="tk-kw">begin</span>
+    data_chk_out_r = data_chk_out_w;
+    <span class="tk-kw">case</span> (chkbits_comp[<span class="tk-num">7</span>])
+        <span class="tk-num">1'b1</span>: <span class="tk-kw">begin</span>
+            <span class="tk-kw">if</span> (chkbits_comp[<span class="tk-num">6</span>:<span class="tk-num">0</span>] &lt;= <span class="tk-num">71</span>) <span class="tk-kw">begin</span>
+                sbit_err_r = <span class="tk-num">1'b1</span>;
+                dbit_err_r = <span class="tk-num">1'b0</span>;
+                data_chk_out_r[chkbits_comp[<span class="tk-num">6</span>:<span class="tk-num">0</span>] - <span class="tk-num">1</span>] =
+                    ~data_chk_out_r[chkbits_comp[<span class="tk-num">6</span>:<span class="tk-num">0</span>] - <span class="tk-num">1</span>];
+            <span class="tk-kw">end</span> <span class="tk-kw">else</span> <span class="tk-kw">begin</span>
+                sbit_err_r = <span class="tk-num">1'b0</span>;
+                dbit_err_r = <span class="tk-num">1'b1</span>;
+            <span class="tk-kw">end</span>
+        <span class="tk-kw">end</span>
+        <span class="tk-num">1'b0</span>: <span class="tk-kw">begin</span>
+            sbit_err_r = <span class="tk-num">1'b0</span>;
+            dbit_err_r = (chkbits_comp[<span class="tk-num">6</span>:<span class="tk-num">0</span>] != <span class="tk-num">7'd0</span>);
+        <span class="tk-kw">end</span>
+    <span class="tk-kw">endcase</span>
+<span class="tk-kw">end</span></code></pre>
+        <div class="stage-footer">
+          <span class="stage-desc">16 端口共享 SRAM 控制器 · 300 MHz · WRR / SP QoS</span>
+          <a href="{{ '/projects/sram-controller/' | relative_url }}">查看完整项目 →</a>
+        </div>
+      </div>
+
+      <div class="stage-panel" role="tabpanel" data-stage-panel="fir" hidden>
+        <div class="stage-meta-bar">
+          <span class="stage-path">National_Electronic_Competition / FPGA / DSP / <strong>FIR.v</strong></span>
+          <div class="stage-meta-right">
+            <span class="stage-lang">Verilog</span>
+            <button type="button" class="stage-copy-btn" data-stage-copy>复制</button>
+          </div>
+        </div>
+        <pre class="stage-code"><code><span class="tk-cm">// 参数化多抽头流水线 FIR：补偿乘法器 IP 固有延迟 (MULT_LATENCY = 3)</span>
+<span class="tk-kw">genvar</span> k;
+<span class="tk-kw">generate</span>
+    <span class="tk-kw">for</span> (k = <span class="tk-num">0</span>; k &lt; TAPS; k = k + <span class="tk-num">1</span>) <span class="tk-kw">begin</span> : acc_pipe_gen
+        <span class="tk-kw">always</span> @(<span class="tk-kw">posedge</span> sys_clk <span class="tk-kw">or</span> <span class="tk-kw">negedge</span> rst_n) <span class="tk-kw">begin</span>
+            <span class="tk-kw">if</span> (!rst_n)
+                acc_pipe[k] &lt;= <span class="tk-num">0</span>;
+            <span class="tk-kw">else if</span> (enable &amp;&amp; valid_pipe[k + MULT_LATENCY])
+                acc_pipe[k] &lt;= (k == <span class="tk-num">0</span>)
+                    ? mult_result[k]
+                    : (acc_pipe[k-<span class="tk-num">1</span>] + mult_result[k]);
+        <span class="tk-kw">end</span>
+    <span class="tk-kw">end</span>
+<span class="tk-kw">endgenerate</span>
+
+<span class="tk-cm">// 对齐有效节拍并截取高位输出 14-bit 定点结果</span>
+<span class="tk-kw">always</span> @(<span class="tk-kw">posedge</span> sys_clk <span class="tk-kw">or</span> <span class="tk-kw">negedge</span> rst_n) <span class="tk-kw">begin</span>
+    <span class="tk-kw">if</span> (!rst_n) <span class="tk-kw">begin</span>
+        data_out &lt;= <span class="tk-num">0</span>; data_ready &lt;= <span class="tk-num">0</span>;
+    <span class="tk-kw">end</span> <span class="tk-kw">else if</span> (enable) <span class="tk-kw">begin</span>
+        data_out   &lt;= acc_pipe[TAPS-<span class="tk-num">1</span>][Scale_factor-<span class="tk-num">1</span> : Scale_factor-<span class="tk-num">14</span>];
+        data_ready &lt;= valid_pipe[TAPS + MULT_LATENCY];
+    <span class="tk-kw">end</span>
+<span class="tk-kw">end</span></code></pre>
+        <div class="stage-footer">
+          <span class="stage-desc">2025 全国电赛 · FPGA + STM32 混合信号链</span>
+          <a href="{{ '/projects/national-electronic-competition/' | relative_url }}">查看完整项目 →</a>
+        </div>
+      </div>
+
+      <div class="stage-panel" role="tabpanel" data-stage-panel="sync" hidden>
+        <div class="stage-meta-bar">
+          <span class="stage-path">nowcoder-quiz / <strong>index.html</strong></span>
+          <div class="stage-meta-right">
+            <span class="stage-lang">JavaScript</span>
+            <button type="button" class="stage-copy-btn" data-stage-copy>复制</button>
+          </div>
+        </div>
+        <pre class="stage-code"><code><span class="tk-cm">// 基于基线快照的三方合并，防止新设备空进度覆盖云端记录</span>
+<span class="tk-kw">function</span> <span class="tk-fn">progressStrength</span>(value) {
+  <span class="tk-kw">if</span> (value?.submitted) <span class="tk-kw">return</span> <span class="tk-num">2</span>;
+  <span class="tk-kw">if</span> (value?.viewed) <span class="tk-kw">return</span> <span class="tk-num">1</span>;
+  <span class="tk-kw">return</span> <span class="tk-num">0</span>;
+}
+
+<span class="tk-kw">function</span> <span class="tk-fn">resolveProgressConflict</span>(localVal, remoteVal) {
+  <span class="tk-kw">return</span> <span class="tk-fn">progressStrength</span>(remoteVal) &gt; <span class="tk-fn">progressStrength</span>(localVal)
+    ? remoteVal : localVal;
+}
+
+<span class="tk-kw">if</span> (!localChanged &amp;&amp; remoteChanged) {
+  <span class="tk-kw">if</span> (remoteHas) result[key] = remoteValue;
+} <span class="tk-kw">else if</span> (localChanged &amp;&amp; !remoteChanged) {
+  <span class="tk-kw">if</span> (localHas) result[key] = localValue;
+} <span class="tk-kw">else if</span> (localHas &amp;&amp; remoteHas) {
+  result[key] = <span class="tk-fn">sameValue</span>(localValue, remoteValue)
+    ? localValue
+    : <span class="tk-fn">conflictResolver</span>(localValue, remoteValue);
+}</code></pre>
+        <div class="stage-footer">
+          <span class="stage-desc">牛客专项知识题库 · 764 题 · 本地优先 + Supabase 同步</span>
+          <a href="{{ '/projects/nowcoder-quiz/' | relative_url }}">查看完整项目 →</a>
+        </div>
+      </div>
     </div>
-    <a href="https://github.com/{{ site.author.github }}?tab=repositories" target="_blank" rel="noopener" class="profile-github">查看 GitHub 全部仓库 ↗</a>
   </aside>
 </section>
 
@@ -89,9 +245,9 @@ layout: default
 </section>
 
 <section class="home-section home-two-column">
-  <div class="focus-panel">
+  <div class="bento-panel focus-panel">
     <p class="section-kicker">WORKFLOW</p>
-    <h2>项目推进方式</h2>
+    <h2>硬件工程推进方式</h2>
     <ul class="focus-list">
       <li><span>01</span><div><strong>先读手册与时序图</strong><p>明确接口协议、时钟域、复位策略、带宽和异常边界，再拆分 RTL 与软件模块。</p></div></li>
       <li><span>02</span><div><strong>先仿真，再上板定位</strong><p>用 Testbench 覆盖边界条件；板级联调结合 Vivado ILA、示波器和逻辑分析仪逐段排查。</p></div></li>
@@ -99,7 +255,7 @@ layout: default
     </ul>
   </div>
 
-  <div class="latest-panel">
+  <div class="bento-panel latest-panel">
     <div class="section-heading compact">
       <div><p class="section-kicker">TECHNICAL NOTES</p><h2>技术笔记</h2></div>
       <a href="{{ '/blog/' | relative_url }}">全部文章 →</a>
@@ -120,7 +276,7 @@ layout: default
   <div>
     <p class="section-kicker">LIVE PROJECT</p>
     <h2>牛客专项知识题库</h2>
-    <p>整理 764 道数字电路、Verilog 与 FPGA/CPLD 题目，支持逐题作答、错题筛选、代码块高亮与跨设备云同步。</p>
+    <p>收录 764 道数字电路、Verilog 与 FPGA/CPLD 题目，支持逐题作答、错题筛选、代码块高亮与跨设备云同步。</p>
   </div>
   <div class="contact-actions">
     <a href="{{ '/projects/nowcoder-quiz/' | relative_url }}" class="action-secondary">查看设计说明</a>
@@ -130,7 +286,7 @@ layout: default
 
 <section class="contact-banner">
   <div>
-    <p class="section-kicker">CODE & CONTACT</p>
+    <p class="section-kicker">CODE &amp; CONTACT</p>
     <h2>源码与交流</h2>
     <p>开源代码与工具项目维护在 GitHub；关于数字 IC、FPGA 或嵌入式项目细节，欢迎通过邮件交流。</p>
   </div>

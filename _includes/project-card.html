@@ -1,11 +1,21 @@
 {% assign p = include.project %}
 {% assign highlight_limit = include.highlight_limit | default: 3 %}
 {% assign stack_limit = include.stack_limit | default: 5 %}
+{% assign cat_key = "other" %}
+{% if p.category == "数字 IC" %}{% assign cat_key = "ic" %}
+{% elsif p.category == "FPGA" %}{% assign cat_key = "fpga" %}
+{% elsif p.category == "嵌入式" %}{% assign cat_key = "embedded" %}
+{% elsif p.category == "工具与应用" %}{% assign cat_key = "tools" %}{% endif %}
+{% assign has_code = false %}
+{% if p.content contains "code-caption" %}{% assign has_code = true %}{% endif %}
 {% capture search_blob %}{{ p.title }} {{ p.category }} {{ p.excerpt }} {% if p.stack %}{{ p.stack | join: ' ' }}{% endif %} {% if p.highlights %}{{ p.highlights | join: ' ' }}{% endif %}{% endcapture %}
-<article class="project-card project-card-rich" data-project-card data-featured="{% if p.featured %}true{% else %}false{% endif %}" data-category="{{ p.category | default: '其他' }}" data-search="{{ search_blob | strip_html | downcase | escape }}"{% if include.hide_non_featured %}{% unless p.featured %} hidden{% endunless %}{% endif %}>
+<article class="project-card project-card-rich cat-{{ cat_key }}" data-project-card data-featured="{% if p.featured %}true{% else %}false{% endif %}" data-category="{{ p.category | default: '其他' }}" data-search="{{ search_blob | strip_html | downcase | escape }}"{% if include.hide_non_featured %}{% unless p.featured %} hidden{% endunless %}{% endif %}>
   <a href="{{ p.url | relative_url }}" class="project-card-main">
     <div class="project-card-topline">
-      {% if p.category %}<span class="project-category">{{ p.category }}</span>{% endif %}
+      <div class="project-badges-left">
+        {% if p.category %}<span class="project-category cat-{{ cat_key }}">{{ p.category }}</span>{% endif %}
+        {% if has_code %}<span class="code-ready-badge" title="详情页包含真实源码节选">&lt;/&gt; 含源码</span>{% endif %}
+      </div>
       {% include project-status.html status=p.status %}
     </div>
     <h3>{{ p.title }}</h3>
@@ -26,8 +36,10 @@
     {% endif %}
   </a>
   <div class="project-card-actions">
-    <a href="{{ p.url | relative_url }}">查看详情 →</a>
-    {% if p.demo and p.demo != "" %}<a href="{{ p.demo }}" target="_blank" rel="noopener">在线演示 ↗</a>{% endif %}
-    {% if p.github and p.github != "" %}<a href="{{ p.github }}" target="_blank" rel="noopener">GitHub{% if p.stars %} ★ {{ p.stars }}{% endif %} ↗</a>{% endif %}
+    <a href="{{ p.url | relative_url }}" class="action-detail-link">{% if has_code %}查看详情与源码 →{% else %}查看项目详情 →{% endif %}</a>
+    <div class="project-card-ext">
+      {% if p.demo and p.demo != "" %}<a href="{{ p.demo }}" target="_blank" rel="noopener">在线演示 ↗</a>{% endif %}
+      {% if p.github and p.github != "" %}<a href="{{ p.github }}" target="_blank" rel="noopener">GitHub{% if p.stars %} ★ {{ p.stars }}{% endif %} ↗</a>{% endif %}
+    </div>
   </div>
 </article>

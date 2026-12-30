@@ -1,11 +1,6 @@
 /**
- * main.js — 深色/浅色主题切换
- * 策略：
- *   1. 默认跟随系统 prefers-color-scheme
- *   2. 手动切换后写入 localStorage 持久化
- *   3. 页面加载时先读 localStorage，无记录则回退系统偏好
+ * main.js — 主题切换、首页代码预览窗、项目筛选与 IDE 代码块增强
  */
-
 (function () {
   'use strict';
 
@@ -13,139 +8,98 @@
   var toggleBtn = document.getElementById('theme-toggle');
   var STORAGE_KEY = 'theme';
 
-  /* ================================================================
-   * 获取当前生效主题
-   * ============================================================ */
   function getTheme() {
     var stored = localStorage.getItem(STORAGE_KEY);
-    if (stored === 'dark' || stored === 'light') {
-      return stored;
-    }
-    return window.matchMedia('(prefers-color-scheme: dark)').matches
-      ? 'dark'
-      : 'light';
+    if (stored === 'dark' || stored === 'light') return stored;
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
 
-  /* ================================================================
-   * 应用主题到 <html>
-   * ============================================================ */
   function applyTheme(theme) {
-    if (theme === 'dark') {
-      html.classList.add('dark');
-    } else {
-      html.classList.remove('dark');
-    }
+    html.classList.toggle('dark', theme === 'dark');
   }
 
-  /* ================================================================
-   * 持久化保存
-   * ============================================================ */
-  function saveTheme(theme) {
-    localStorage.setItem(STORAGE_KEY, theme);
-  }
-
-  /* ================================================================
-   * 切换逻辑
-   * ============================================================ */
   function toggleTheme() {
-    var current = html.classList.contains('dark') ? 'dark' : 'light';
-    var next    = current === 'dark' ? 'light' : 'dark';
-    saveTheme(next);
+    var next = html.classList.contains('dark') ? 'light' : 'dark';
+    localStorage.setItem(STORAGE_KEY, next);
     applyTheme(next);
   }
 
-  /* ================================================================
-   * 初始化
-   * ============================================================ */
-  function initMotion() {
-    var ambient = document.createElement('div');
-    ambient.className = 'ambient-motion';
-    ambient.setAttribute('aria-hidden', 'true');
-    ambient.innerHTML = '<span></span><span></span><span></span>';
-    document.body.prepend(ambient);
-
-    var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var progress = document.createElement('div');
-    progress.className = 'scroll-progress';
-    progress.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(progress);
-
-    var updateProgress = function () {
-      var distance = document.documentElement.scrollHeight - window.innerHeight;
-      var ratio = distance > 0 ? Math.min(1, window.scrollY / distance) : 0;
-      progress.style.transform = 'scaleX(' + ratio + ')';
-    };
-    updateProgress();
-    window.addEventListener('scroll', updateProgress, { passive: true });
-    if (reducedMotion) return;
-
-    document.documentElement.classList.add('motion-ready');
-    var revealItems = Array.prototype.slice.call(document.querySelectorAll('.home-section, .proof-strip, .home-cta, .contact-banner, .page-intro, .about-highlights, .post-item, .archive-section'));
-    revealItems.forEach(function (item, index) {
-      item.classList.add('reveal-item');
-      item.style.setProperty('--reveal-delay', Math.min(index % 4, 3) * 70 + 'ms');
-    });
-    var revealObserver = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (!entry.isIntersecting) return;
-        entry.target.classList.add('is-visible');
-        revealObserver.unobserve(entry.target);
-      });
-    }, { threshold: 0.08, rootMargin: '0px 0px -40px' });
-    revealItems.forEach(function (item) { revealObserver.observe(item); });
-
-    var finePointer = window.matchMedia('(pointer: fine)').matches;
-    var hero = document.querySelector('.home-hero');
-    if (hero && finePointer) {
-      hero.addEventListener('pointermove', function (event) {
-        var rect = hero.getBoundingClientRect();
-        hero.style.setProperty('--pointer-x', ((event.clientX - rect.left) / rect.width * 100).toFixed(1) + '%');
-        hero.style.setProperty('--pointer-y', ((event.clientY - rect.top) / rect.height * 100).toFixed(1) + '%');
-      });
+  function copyText(text, onDone) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(onDone).catch(function () {});
+      return;
     }
-
-    if (finePointer) {
-      document.querySelectorAll('.profile-card, .capability-card, .project-card-rich').forEach(function (card) {
-        card.classList.add('motion-tilt');
-        card.addEventListener('pointermove', function (event) {
-          var rect = card.getBoundingClientRect();
-          var x = (event.clientX - rect.left) / rect.width;
-          var y = (event.clientY - rect.top) / rect.height;
-          card.style.setProperty('--tilt-x', ((.5 - y) * 5).toFixed(2) + 'deg');
-          card.style.setProperty('--tilt-y', ((x - .5) * 6).toFixed(2) + 'deg');
-          card.style.setProperty('--spot-x', (x * 100).toFixed(1) + '%');
-          card.style.setProperty('--spot-y', (y * 100).toFixed(1) + '%');
-        });
-        card.addEventListener('pointerleave', function () {
-          card.style.setProperty('--tilt-x', '0deg');
-          card.style.setProperty('--tilt-y', '0deg');
-        });
-      });
-    }
-
-    var counters = document.querySelectorAll('[data-count]');
-    var counterObserver = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (!entry.isIntersecting) return;
-        var element = entry.target;
-        var target = Number(element.dataset.count);
-        var decimals = Number(element.dataset.decimals || 0);
-        var suffix = element.dataset.suffix || '';
-        var start = performance.now();
-        var duration = 900;
-        var tick = function (now) {
-          var value = Math.min(1, (now - start) / duration);
-          var eased = 1 - Math.pow(1 - value, 3);
-          element.textContent = (target * eased).toFixed(decimals) + suffix;
-          if (value < 1) requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-        counterObserver.unobserve(element);
-      });
-    }, { threshold: .65 });
-    counters.forEach(function (counter) { counterObserver.observe(counter); });
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      onDone();
+    } catch (e) {}
+    document.body.removeChild(ta);
   }
 
+  /* ---- 首页交互式代码展示窗 ---- */
+  function initCodeShowcase() {
+    var stages = document.querySelectorAll('[data-code-showcase]');
+    if (!stages.length) return;
+
+    stages.forEach(function (stage) {
+      var tabs = Array.prototype.slice.call(stage.querySelectorAll('[data-stage-tab]'));
+      var panels = Array.prototype.slice.call(stage.querySelectorAll('[data-stage-panel]'));
+
+      // 为每个代码面板自动包裹行号容器
+      panels.forEach(function (panel) {
+        var code = panel.querySelector('.stage-code code');
+        if (!code || code.dataset.lined) return;
+        var lines = code.innerHTML.replace(/\r\n/g, '\n').split('\n');
+        code.innerHTML = lines.map(function (line) {
+          return '<span class="code-line">' + (line || ' ') + '</span>';
+        }).join('');
+        code.dataset.lined = '1';
+      });
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var target = tab.getAttribute('data-stage-tab');
+          tabs.forEach(function (item) {
+            var active = item === tab;
+            item.classList.toggle('is-active', active);
+            item.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          panels.forEach(function (panel) {
+            var show = panel.getAttribute('data-stage-panel') === target;
+            panel.hidden = !show;
+            panel.classList.toggle('is-active', show);
+          });
+        });
+      });
+
+      stage.querySelectorAll('[data-stage-copy]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var panel = btn.closest('[data-stage-panel]');
+          var code = panel ? panel.querySelector('.stage-code code') : null;
+          if (!code) return;
+          var text = Array.prototype.map.call(code.querySelectorAll('.code-line'), function (el) {
+            return el.textContent;
+          }).join('\n');
+          copyText(text, function () {
+            btn.textContent = '已复制 ✓';
+            btn.classList.add('is-copied');
+            setTimeout(function () {
+              btn.textContent = '复制';
+              btn.classList.remove('is-copied');
+            }, 1600);
+          });
+        });
+      });
+    });
+  }
+
+  /* ---- 首页与项目目录分类筛选与搜索 ---- */
   function initProjectFilters() {
     var roots = document.querySelectorAll('[data-project-filter-root]');
     if (!roots.length) return;
@@ -187,9 +141,7 @@
           }
         }
 
-        if (emptyNotice) {
-          emptyNotice.hidden = visibleCount > 0;
-        }
+        if (emptyNotice) emptyNotice.hidden = visibleCount > 0;
       }
 
       function setActiveFilter(nextFilter) {
@@ -208,9 +160,7 @@
         });
       });
 
-      if (searchInput) {
-        searchInput.addEventListener('input', applyFilter);
-      }
+      if (searchInput) searchInput.addEventListener('input', applyFilter);
 
       document.querySelectorAll('[data-jump-filter]').forEach(function (trigger) {
         trigger.addEventListener('click', function () {
@@ -225,6 +175,7 @@
     });
   }
 
+  /* ---- 全站 IDE 代码块增强（窗口圆点 + 文件名合并 + 一键复制） ---- */
   function initCodeBlocks() {
     var langMap = {
       verilog: 'Verilog',
@@ -255,8 +206,28 @@
       var rawLang = langMatch ? langMatch[1].toLowerCase() : 'code';
       var displayLang = langMap[rawLang] || rawLang.toUpperCase();
 
+      var prev = block.previousElementSibling;
+      var fileTitle = '';
+      if (prev && prev.classList.contains('code-caption')) {
+        fileTitle = prev.textContent.trim();
+        prev.classList.add('is-merged');
+      }
+
       var bar = document.createElement('div');
       bar.className = 'code-toolbar';
+
+      var left = document.createElement('div');
+      left.className = 'code-toolbar-left';
+      left.innerHTML = '<span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+      if (fileTitle) {
+        var titleSpan = document.createElement('span');
+        titleSpan.className = 'code-file-title';
+        titleSpan.textContent = fileTitle;
+        left.appendChild(titleSpan);
+      }
+
+      var right = document.createElement('div');
+      right.className = 'code-toolbar-right';
 
       var label = document.createElement('span');
       label.className = 'code-lang';
@@ -268,46 +239,70 @@
       btn.textContent = '复制代码';
       btn.addEventListener('click', function () {
         var text = codeEl.innerText || codeEl.textContent || '';
-        var finish = function () {
+        copyText(text, function () {
           btn.textContent = '已复制 ✓';
           btn.classList.add('is-copied');
           setTimeout(function () {
             btn.textContent = '复制代码';
             btn.classList.remove('is-copied');
           }, 1600);
-        };
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(finish).catch(function () {});
-        } else {
-          var ta = document.createElement('textarea');
-          ta.value = text;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          try { document.execCommand('copy'); finish(); } catch (e) {}
-          document.body.removeChild(ta);
-        }
+        });
       });
 
-      bar.appendChild(label);
-      bar.appendChild(btn);
+      right.appendChild(label);
+      right.appendChild(btn);
+      bar.appendChild(left);
+      bar.appendChild(right);
       block.insertBefore(bar, block.firstChild);
     });
   }
 
+  /* ---- 滚动进度条与轻量入场动画 ---- */
+  function initMotion() {
+    var progress = document.createElement('div');
+    progress.className = 'scroll-progress';
+    progress.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(progress);
+
+    var updateProgress = function () {
+      var distance = document.documentElement.scrollHeight - window.innerHeight;
+      var ratio = distance > 0 ? Math.min(1, window.scrollY / distance) : 0;
+      progress.style.transform = 'scaleX(' + ratio + ')';
+    };
+    updateProgress();
+    window.addEventListener('scroll', updateProgress, { passive: true });
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    document.documentElement.classList.add('motion-ready');
+    var revealItems = Array.prototype.slice.call(
+      document.querySelectorAll('.home-section, .home-cta, .contact-banner, .page-intro, .post-item, .archive-section')
+    );
+    revealItems.forEach(function (item, index) {
+      item.classList.add('reveal-item');
+      item.style.setProperty('--reveal-delay', Math.min(index % 3, 2) * 60 + 'ms');
+    });
+
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-visible');
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.06, rootMargin: '0px 0px -24px' });
+
+    revealItems.forEach(function (item) { observer.observe(item); });
+  }
+
   function init() {
     applyTheme(getTheme());
+    if (toggleBtn) toggleBtn.addEventListener('click', toggleTheme);
 
-    if (toggleBtn) {
-      toggleBtn.addEventListener('click', toggleTheme);
-    }
-
+    initCodeShowcase();
     initProjectFilters();
     initCodeBlocks();
     initMotion();
 
-    /* 监听系统主题变化（当用户未手动设置时自动跟随） */
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (e) {
       var stored = localStorage.getItem(STORAGE_KEY);
       if (!stored || (stored !== 'dark' && stored !== 'light')) {
@@ -316,7 +311,6 @@
     });
   }
 
-  /* 页面加载完成后初始化 */
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
   } else {
