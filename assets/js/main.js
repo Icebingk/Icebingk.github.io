@@ -319,8 +319,7 @@
 
     var startTime = performance.now();
     function tick(now) {
-      scheduleCycle(CYCLE_MS);
-    requestAnimationFrame(tick);
+      requestAnimationFrame(tick);
       if (!isVisible) return;
 
       var elapsed = (now - startTime) * 0.001;
@@ -375,24 +374,25 @@
       var radX = rotX * Math.PI / 180;
       var radY = rotY * Math.PI / 180;
       var radZ = rotZ * Math.PI / 180;
+      var isDark = html.classList.contains('dark');
 
       // 1) 深度排序 3D 轨道粒子场 + 邻近连线
       var projP = [];
       for (var p = 0; p < particles.length; p++) {
         var pp = project(particles[p], radX * 0.55 + elapsed * 0.14, radY * 0.65 + elapsed * 0.24, 0, cx, cy, fov);
         pp.size = particles[p].size;
-        pp.hue = particles[p].hue;
+        pp.hue = isDark ? particles[p].hue : (p % 3 === 0 ? '#4f46e5' : (p % 5 === 0 ? '#059669' : '#0284c7'));
         projP.push(pp);
       }
 
       ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalCompositeOperation = isDark ? 'lighter' : 'source-over';
 
       for (var aIdx = 0; aIdx < projP.length; aIdx++) {
         var pa = projP[aIdx];
-        var alpha = Math.max(0.12, Math.min(0.9, (pa.s - 0.55) * 1.6));
+        var alpha = Math.max(0.14, Math.min(0.9, (pa.s - 0.55) * 1.6));
         ctx.fillStyle = pa.hue;
-        ctx.globalAlpha = alpha * (mode === 'lattice' ? 0.55 : 0.72);
+        ctx.globalAlpha = alpha * (mode === 'lattice' ? 0.52 : (isDark ? 0.72 : 0.58));
         ctx.beginPath();
         ctx.arc(pa.x, pa.y, Math.max(0.8, pa.size * pa.s), 0, Math.PI * 2);
         ctx.fill();
@@ -402,8 +402,8 @@
             var pb = projP[bIdx];
             var dist = Math.hypot(pa.x - pb.x, pa.y - pb.y);
             if (dist < 62) {
-              ctx.strokeStyle = '#38bdf8';
-              ctx.globalAlpha = (1 - dist / 62) * 0.14;
+              ctx.strokeStyle = isDark ? '#38bdf8' : '#2563eb';
+              ctx.globalAlpha = (1 - dist / 62) * (isDark ? 0.14 : 0.12);
               ctx.lineWidth = 0.8;
               ctx.beginPath();
               ctx.moveTo(pa.x, pa.y);
@@ -419,13 +419,15 @@
         var tProj = torusPts.map(function (pt) {
           return project(pt, radX, radY, elapsed * 0.22, cx, cy, 430);
         });
-        ctx.lineWidth = 1;
+        ctx.lineWidth = isDark ? 1 : 1.05;
         for (var e = 0; e < torusEdges.length; e++) {
           var p1 = tProj[torusEdges[e][0]];
           var p2 = tProj[torusEdges[e][1]];
-          var depthA = Math.max(0.08, Math.min(0.75, ((p1.s + p2.s) * 0.5 - 0.52) * 1.35));
-          ctx.strokeStyle = e % 2 === 0 ? '#38bdf8' : '#818cf8';
-          ctx.globalAlpha = depthA * 0.52;
+          var depthA = Math.max(0.1, Math.min(0.78, ((p1.s + p2.s) * 0.5 - 0.52) * 1.35));
+          ctx.strokeStyle = isDark
+            ? (e % 2 === 0 ? '#38bdf8' : '#818cf8')
+            : (e % 2 === 0 ? '#0284c7' : '#4f46e5');
+          ctx.globalAlpha = depthA * (isDark ? 0.52 : 0.44);
           ctx.beginPath();
           ctx.moveTo(p1.x, p1.y);
           ctx.lineTo(p2.x, p2.y);
@@ -440,8 +442,8 @@
         for (var ie = 0; ie < icoEdges.length; ie++) {
           var iv1 = iProj[icoEdges[ie][0]];
           var iv2 = iProj[icoEdges[ie][1]];
-          ctx.strokeStyle = '#7dd3fc';
-          ctx.globalAlpha = 0.72;
+          ctx.strokeStyle = isDark ? '#7dd3fc' : '#1d4ed8';
+          ctx.globalAlpha = isDark ? 0.72 : 0.65;
           ctx.beginPath();
           ctx.moveTo(iv1.x, iv1.y);
           ctx.lineTo(iv2.x, iv2.y);
@@ -451,7 +453,7 @@
           var pulseT = (elapsed * 0.9 + ie * 0.17) % 1;
           var px = iv1.x + (iv2.x - iv1.x) * pulseT;
           var py = iv1.y + (iv2.y - iv1.y) * pulseT;
-          ctx.fillStyle = '#e0f2fe';
+          ctx.fillStyle = isDark ? '#e0f2fe' : '#0284c7';
           ctx.globalAlpha = 0.95;
           ctx.beginPath();
           ctx.arc(px, py, 2.2, 0, Math.PI * 2);
@@ -463,11 +465,11 @@
           return project({ x: pt.x * 2.25, y: pt.y * 2.25, z: pt.z * 2.25 }, -radX * 0.4 + elapsed * 0.15, -radY * 0.4 - elapsed * 0.2, 0, cx, cy, 460);
         });
         ctx.lineWidth = 1;
-        ctx.strokeStyle = '#818cf8';
+        ctx.strokeStyle = isDark ? '#818cf8' : '#4f46e5';
         for (var bi = 0; bi < icoEdges.length; bi++) {
           var b1 = bgIco[icoEdges[bi][0]];
           var b2 = bgIco[icoEdges[bi][1]];
-          ctx.globalAlpha = 0.18;
+          ctx.globalAlpha = isDark ? 0.18 : 0.14;
           ctx.beginPath();
           ctx.moveTo(b1.x, b1.y);
           ctx.lineTo(b2.x, b2.y);
@@ -477,7 +479,7 @@
 
       // 3) 3D 景深空间中环绕公转的真实项目代码全息语句（芯片模式 & 拓扑星云模式）
       if (mode === 'chip' || mode === 'lattice') {
-        var projCodes = codeOrbiters.map(function (co) {
+        var projCodes = codeOrbiters.map(function (co, idx) {
           var p = project(
             co,
             radX * 0.35 + elapsed * 0.12,
@@ -488,7 +490,7 @@
             440
           );
           p.text = co.text;
-          p.color = co.color;
+          p.color = isDark ? co.color : (idx % 3 === 0 ? '#1d4ed8' : (idx % 3 === 1 ? '#4f46e5' : '#0f766e'));
           return p;
         }).sort(function (a, b) { return b.z - a.z; });
 
@@ -500,7 +502,7 @@
           var fontSize = Math.max(9, Math.min(13, 11.2 * pc.s));
           ctx.font = '600 ' + fontSize.toFixed(1) + 'px "SFMono-Regular", Consolas, monospace';
           ctx.fillStyle = pc.color;
-          ctx.globalAlpha = (mode === 'lattice' ? 0.85 : 0.52) * (0.25 + depthRatio * 0.75);
+          ctx.globalAlpha = (mode === 'lattice' ? 0.85 : 0.58) * (0.28 + depthRatio * 0.72);
           ctx.fillText(pc.text, pc.x, pc.y);
         }
       }

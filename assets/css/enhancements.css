@@ -2245,3 +2245,63 @@ html.motion-ready .post-content .highlighter-rouge.code-reveal.is-visible {
   .holo-arrow.is-prev { left: 10px; }
   .holo-arrow.is-next { right: 10px; }
 }
+
+
+/* ============================================================
+ * Borderless Ambient-Blended 3D Stage (Light & Dark Seamless)
+ * ============================================================ */
+.holo-stage {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+.holo-stage::before {
+  display: none;
+}
+.holo-stage::after {
+  content: '';
+  position: absolute;
+  inset: -24px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, rgba(37, 99, 235, .14) 0%, rgba(56, 189, 248, .06) 38%, transparent 70%);
+}
+html.dark .holo-stage::after {
+  background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, .18) 0%, rgba(99, 102, 241, .09) 40%, transparent 70%);
+}
+
+.holo-canvas {
+  -webkit-mask-image: radial-gradient(ellipse 68% 66% at 50% 50%, #000 48%, transparent 96%);
+  mask-image: radial-gradient(ellipse 68% 66% at 50% 50%, #000 48%, transparent 96%);
+}
+
+/* Crisp 3D Gimbal Rings & Controls in Both Light & Dark Modes */
+html:not(.dark) .gimbal-a,
+html:not(.dark) .gimbal-cube {
+  border-color: rgba(2, 132, 199, .38);
+  box-shadow: 0 0 18px rgba(2, 132, 199, .14);
+}
+html:not(.dark) .gimbal-b {
+  border-color: rgba(79, 70, 229, .38);
+}
+
+html:not(.dark) .holo-arrow {
+  background: rgba(255, 255, 255, .64);
+  border-color: rgba(15, 23, 42, .12);
+  color: rgba(15, 23, 42, .68);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, .08);
+}
+html:not(.dark) .holo-arrow:hover {
+  background: rgba(255, 255, 255, .94);
+  border-color: var(--c-primary);
+  color: var(--c-primary);
+}
+html:not(.dark) .holo-dots span {
+  background: rgba(15, 23, 42, .18);
+}
+html:not(.dark) .holo-dots span.is-active {
+  background: linear-gradient(90deg, #0284c7, #4f46e5);
+  box-shadow: 0 0 8px rgba(37, 99, 235, .35);
+}
