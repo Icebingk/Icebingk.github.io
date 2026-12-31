@@ -79,14 +79,14 @@
 
     // 3D 空间中公转的真实项目代码节点
     var codeOrbiters = [
-      { text: 'always @(posedge sys_clk)', r: 168, theta: 0.2, phi: 1.05, color: '#38bdf8' },
-      { text: 'assign rx_nege = ~rx_r1 && rx_r2;', r: 178, theta: 1.25, phi: 1.85, color: '#7dd3fc' },
-      { text: 'chkbits_comp = chk_new ^ chk_old;', r: 164, theta: 2.35, phi: 0.95, color: '#a78bfa' },
-      { text: 'acc[k] <= acc[k-1] + mult[k];', r: 184, theta: 3.4, phi: 1.65, color: '#34d399' },
-      { text: 'tinyriscv_soc_top u_soc(.clk);', r: 172, theta: 4.5, phi: 1.15, color: '#60a5fa' },
-      { text: 'h = firwin(n, fc, ("kaiser",b))', r: 176, theta: 5.45, phi: 2.05, color: '#c4b5fd' },
-      { text: 'dpram2048x8 u_buf(.clka,.clkb);', r: 166, theta: 0.78, phi: 2.25, color: '#38bdf8' },
-      { text: 'sbit_err <= chk[7] & (idx<=71);', r: 182, theta: 2.85, phi: 2.2, color: '#7dd3fc' }
+      { text: 'always @(posedge sys_clk)', r: 204, theta: 0.2, phi: 1.05, color: '#38bdf8' },
+      { text: 'assign rx_nege = ~rx_r1 && rx_r2;', r: 214, theta: 1.25, phi: 1.85, color: '#7dd3fc' },
+      { text: 'chkbits_comp = chk_new ^ chk_old;', r: 198, theta: 2.35, phi: 0.95, color: '#a78bfa' },
+      { text: 'acc[k] <= acc[k-1] + mult[k];', r: 222, theta: 3.4, phi: 1.65, color: '#34d399' },
+      { text: 'tinyriscv_soc_top u_soc(.clk);', r: 208, theta: 4.5, phi: 1.15, color: '#60a5fa' },
+      { text: 'h = firwin(n, fc, ("kaiser",b))', r: 212, theta: 5.45, phi: 2.05, color: '#c4b5fd' },
+      { text: 'dpram2048x8 u_buf(.clka,.clkb);', r: 202, theta: 0.78, phi: 2.25, color: '#38bdf8' },
+      { text: 'sbit_err <= chk[7] & (idx<=71);', r: 218, theta: 2.85, phi: 2.2, color: '#7dd3fc' }
     ].map(function (c) {
       return {
         x: c.r * Math.sin(c.phi) * Math.cos(c.theta),
@@ -236,15 +236,15 @@
 
     // ---- 3D 粒子场 + 硅晶环面 + 正二十面体顶点/边 ----
     var particles = [];
-    for (var i = 0; i < 96; i++) {
+    for (var i = 0; i < 104; i++) {
       var theta = Math.random() * Math.PI * 2;
       var phi = Math.acos(2 * Math.random() - 1);
-      var r = 135 + Math.random() * 115;
+      var r = 158 + Math.random() * 136;
       particles.push({
         x: r * Math.sin(phi) * Math.cos(theta),
         y: r * Math.sin(phi) * Math.sin(theta),
         z: r * Math.cos(phi),
-        size: 1.1 + Math.random() * 1.9,
+        size: 1.2 + Math.random() * 2.1,
         hue: i % 3 === 0 ? '#a78bfa' : (i % 5 === 0 ? '#34d399' : '#38bdf8')
       });
     }
@@ -252,9 +252,9 @@
     // 生成 3D 硅晶环面网格（Torus）用于 3D 拓扑矩阵模式
     var torusPts = [];
     var torusEdges = [];
-    var R_MAJ = 112;
-    var R_MIN = 42;
-    var SEG_U = 24;
+    var R_MAJ = 138;
+    var R_MIN = 51;
+    var SEG_U = 26;
     var SEG_V = 12;
     for (var u = 0; u < SEG_U; u++) {
       var a = (u / SEG_U) * Math.PI * 2;
@@ -273,7 +273,7 @@
 
     // 正二十面体（核心全息晶格）
     var tPhi = (1 + Math.sqrt(5)) / 2;
-    var icoScale = 54;
+    var icoScale = 66;
     var icoVerts = [
       [-1, tPhi, 0], [1, tPhi, 0], [-1, -tPhi, 0], [1, -tPhi, 0],
       [0, -1, tPhi], [0, 1, tPhi], [0, -1, -tPhi], [0, 1, -tPhi],
@@ -354,15 +354,18 @@
         }
       }
 
+      var rigScale = cw && cw < 420 ? 0.94 : (cw && cw < 540 ? 1.1 : 1.24);
+      var canvasFit = cw ? Math.min(1.06, Math.max(0.76, cw / 540)) : 1;
+
       if (rigs.chip && mode === 'chip') {
         var bob = reducedMotion ? 0 : Math.sin(elapsed * 2.1) * 7;
         rigs.chip.style.transform =
-          'translateY(' + bob.toFixed(2) + 'px) rotateX(' + rotX.toFixed(2) + 'deg) rotateY(' + rotY.toFixed(2) + 'deg) rotateZ(' + rotZ.toFixed(2) + 'deg)';
+          'translateY(' + bob.toFixed(2) + 'px) scale(' + rigScale + ') rotateX(' + rotX.toFixed(2) + 'deg) rotateY(' + rotY.toFixed(2) + 'deg) rotateZ(' + rotZ.toFixed(2) + 'deg)';
       }
       if (rigs.cube && mode === 'cube') {
         var bobC = reducedMotion ? 0 : Math.sin(elapsed * 1.9) * 6;
         rigs.cube.style.transform =
-          'translateY(' + bobC.toFixed(2) + 'px) rotateX(' + rotX.toFixed(2) + 'deg) rotateY(' + rotY.toFixed(2) + 'deg)';
+          'translateY(' + bobC.toFixed(2) + 'px) scale(' + (rigScale * 1.02).toFixed(2) + ') rotateX(' + rotX.toFixed(2) + 'deg) rotateY(' + rotY.toFixed(2) + 'deg)';
       }
 
       if (!ctx || !cw || !ch) return;
@@ -370,7 +373,7 @@
 
       var cx = cw * 0.5;
       var cy = ch * 0.49;
-      var fov = 420;
+      var fov = 460 * canvasFit;
       var radX = rotX * Math.PI / 180;
       var radY = rotY * Math.PI / 180;
       var radZ = rotZ * Math.PI / 180;
@@ -417,7 +420,7 @@
       // 2) 模式 3：全屏 3D 旋转硅晶环面 + 嵌套能量正二十面体 + 边上能量脉冲
       if (mode === 'lattice') {
         var tProj = torusPts.map(function (pt) {
-          return project(pt, radX, radY, elapsed * 0.22, cx, cy, 430);
+          return project(pt, radX, radY, elapsed * 0.22, cx, cy, 465 * canvasFit);
         });
         ctx.lineWidth = isDark ? 1 : 1.05;
         for (var e = 0; e < torusEdges.length; e++) {
@@ -436,7 +439,7 @@
 
         // 内部反向高速旋转二十面体晶核
         var iProj = icoVerts.map(function (pt) {
-          return project(pt, -radX * 1.25 + elapsed * 0.6, -radY * 1.25 - elapsed * 0.8, elapsed * 0.3, cx, cy, 430);
+          return project(pt, -radX * 1.25 + elapsed * 0.6, -radY * 1.25 - elapsed * 0.8, elapsed * 0.3, cx, cy, 465 * canvasFit);
         });
         ctx.lineWidth = 1.6;
         for (var ie = 0; ie < icoEdges.length; ie++) {
@@ -487,7 +490,7 @@
             0,
             cx,
             cy,
-            440
+            470 * canvasFit
           );
           p.text = co.text;
           p.color = isDark ? co.color : (idx % 3 === 0 ? '#1d4ed8' : (idx % 3 === 1 ? '#4f46e5' : '#0f766e'));
@@ -499,7 +502,7 @@
         for (var ci = 0; ci < projCodes.length; ci++) {
           var pc = projCodes[ci];
           var depthRatio = Math.max(0, Math.min(1, (pc.s - 0.52) * 1.55));
-          var fontSize = Math.max(9, Math.min(13, 11.2 * pc.s));
+          var fontSize = Math.max(10, Math.min(15, 12.6 * pc.s));
           ctx.font = '600 ' + fontSize.toFixed(1) + 'px "SFMono-Regular", Consolas, monospace';
           ctx.fillStyle = pc.color;
           ctx.globalAlpha = (mode === 'lattice' ? 0.85 : 0.58) * (0.28 + depthRatio * 0.72);

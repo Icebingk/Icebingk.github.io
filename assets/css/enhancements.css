@@ -2305,3 +2305,32 @@ html:not(.dark) .holo-dots span.is-active {
   background: linear-gradient(90deg, #0284c7, #4f46e5);
   box-shadow: 0 0 8px rgba(37, 99, 235, .35);
 }
+
+
+/* ============================================================
+ * Larger Hero Presence for Borderless 3D Stage
+ * ============================================================ */
+.home-hero-studio {
+  grid-template-columns: minmax(0, .86fr) minmax(0, 1.24fr);
+  gap: clamp(1.4rem, 3.6vw, 2.8rem);
+}
+.holo-stage {
+  height: 520px;
+}
+.holo-stage::after {
+  inset: -32px;
+}
+.holo-canvas {
+  -webkit-mask-image: radial-gradient(ellipse 74% 72% at 50% 50%, #000 55%, transparent 98%);
+  mask-image: radial-gradient(ellipse 74% 72% at 50% 50%, #000 55%, transparent 98%);
+}
+.holo-arrow.is-prev { left: 4px; }
+.holo-arrow.is-next { right: 4px; }
+
+@media (max-width: 960px) {
+  .home-hero-studio { grid-template-columns: 1fr; }
+  .holo-stage { height: 440px; }
+}
+@media (max-width: 520px) {
+  .holo-stage { height: 390px; }
+}
