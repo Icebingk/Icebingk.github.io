@@ -10,50 +10,44 @@ stack:
   - RISC-V
   - Verilog
   - FPGA
-  - ADC/DAC
+  - AD9238
   - HDMI
+  - SPWM
 highlights:
-  - "三级流水线 RISC-V 处理器核二次开发与外设交互"
-  - "自定义 ADC/DAC 高速采集与信号重构模块"
-  - "采样数据缓存与 HDMI 波形显示完整链路"
-excerpt: "面向物理光学实验的 RISC-V 嵌入式系统，将三级流水处理器、ADC/DAC 自定义模块与 HDMI 波形显示连接为完整链路。"
+  - "集成三级流水线 tinyriscv 核，通过 RIB 总线挂载 ROM / RAM / Timer / GPIO"
+  - "双通道 AD9238 + GPIO 实时采集，经级联像素管道在 HDMI 上双色叠加显示"
+  - "同一顶层整合 SPWM 激励、死区延时控制与 Vivado ILA 片上抓波"
+excerpt: "面向物理光学实验的 RISC-V 片上系统应用：将三级流水处理器、双路采样、SPWM 激励与 HDMI 实时双通道波形显示整合到同一 FPGA 工程。"
 ---
 
-## 项目背景
+## 问题背景与软硬分工
 
-该项目用于 **全国大学生集成电路创新创业大赛**，目标是把 RISC-V 处理器与自定义数字接口结合，构建面向物理光学实验的信号采集、处理和显示系统。项目重点不只是实现处理器，而是让处理器能够控制外设并完成实际应用任务。
+这个项目用于全国大学生集成电路创新创业大赛，目标是在 FPGA 上构建一套面向物理光学实验的信号激励、采集与可视化平台。
 
-## 系统架构
+实验场景同时包含两类节奏完全不同的任务：一类是控制流程、状态判别和串口下载调试，适合用软件灵活修改；另一类是持续高速的 ADC 采样、SPWM 脉冲生成和 60 Hz 视频像素流输出，要求严格逐拍定时。如果让处理器直接轮询搬运高速波形数据，很快会拖垮总线并造成画面撕裂。
 
-系统由简化 RISC-V 处理器核、ADC 采集模块、DAC 输出模块、数据缓存与 HDMI 显示链路组成。处理器负责流程控制和参数管理，自定义 RTL 模块承担连续、高速的数据搬运与时序生成。
+因此系统按“处理器管控制，专用 RTL 管高速数据流”的原则划分：基于开源三级流水线 `tinyriscv` 搭建控制子系统，同时在顶层并列挂载双通道采集模块、级联 HDMI 波形显示管线和 SPWM 硬件发生器。
 
-完整数据路径为：**模拟信号 → ADC 采集 → FPGA 数据处理/缓存 → RISC-V 控制 → DAC 重构或 HDMI 波形显示**。
+## 系统架构与信号流
 
-## 关键实现
+系统内存在三个主要时钟域：50 MHz 系统主时钟 `sys_clk`（供处理器 SoC 和 SPWM 逻辑使用）、分频得到的低速/可调采样时钟 `adc_clk`（供两路采样与双端口 RAM 写端使用），以及 `video_pll` 生成的像素时钟 `video_clk` 和 5 倍串行时钟 `video_clk5x`（供显示管线与 `rgb2dvi_0` TMDS 发送核使用）。
 
-### 三级流水处理器
+视频链路采用逐级像素叠加架构，而不必在外部 DDR 中维护一整帧图像缓存：
 
-在已有简化 RISC-V 核基础上进行二次开发，围绕取指、译码/执行和访存/回写的三级流水结构梳理数据通路与控制逻辑。重点处理指令执行、寄存器访问以及处理器与外设寄存器之间的交互。
+1. `color_bar` 产生标准视频行场同步信号（`hs`、`vs`、`de`）和纯色底图。
+2. `grid_display` 在底图上按像素坐标叠加示波器刻度网格。
+3. `wav_display_m0` 把通道 0（外部 AD9238 采样数据）以红色（`24'hff0000`）叠加到网格上。
+4. `wav_display_m1` 接在通道 0 下游，把通道 1（直接来自 RISC-V SoC 的 `gpio[12:5]` 8 位输出）以蓝色（`24'h0000ff`）叠加到同一画面，最后送入 `rgb2dvi_0` 输出 HDMI 差分信号。
 
-### ADC/DAC 自定义模块
+把 RISC-V 的 `gpio[12:5]` 接到第二路波形通道是一个很实用的联调设计：不需要外接示波器，就能在 HDMI 屏幕上把处理器输出的控制/计算波形与外部 ADC 实测信号同屏比对。
 
-根据转换器接口时序设计采样和输出控制，使模拟信号能够进入数字系统并在处理后重构。接口逻辑与处理器控制分离，避免处理器逐拍参与高速数据传输。
+## 关键实现与代码
 
-### HDMI 波形显示
+### 1. 顶层多子系统互联
 
-将采样数据转换为可显示的波形坐标，并按照 HDMI 视频时序输出。显示模块把抽象的采样结果变成可直接观察的图像，便于实验人员判断信号变化。
+顶层 `top.v` 负责时钟分频、双路采样、级联波形显示、SPWM 激励生成以及 `tinyriscv_soc_top` 的统一例化，并把 `adc1_buf_data` 接入 `ila_0`，方便上板时用 Vivado ILA 核对处理器发出的实时数值。
 
-## 联调思路
-
-联调按处理器、转换接口和显示链路分阶段进行。先验证固定测试数据能否正确显示，再接入 ADC 采样；先确认 DAC 或 HDMI 单链路，再验证处理器配置对数据路径的控制。分段替换测试数据可以快速判断问题属于控制路径还是高速数据路径。
-
-## 核心代码节选
-
-### 1. RISC-V SoC 与双通道 ADC / HDMI 顶层集成
-
-系统顶层将基于 `tinyriscv` 集成的处理器子系统、双路 `ad9238_sample` 采样模块、双层 `wav_display`（红/蓝双通道实时波形叠加在网格背景上）、`rgb2dvi_0` HDMI 发送核以及 `wave / SPWM_Time` 激励控制链统一例化，其中 RISC-V 的 `gpio[12:5]` 直接映射到第二路采集通道以在屏幕上实时观测处理器侧数据，并接入 `ila_0` 用于板级在线抓波。
-
-<p class="code-caption"><strong>ad_hdmi/.../top.v</strong> · RISC-V SoC + 双通道 ADC/HDMI 系统顶层互联</p>
+<p class="code-caption"><strong>ad_hdmi/.../top.v</strong> · RISC-V SoC 与双路 ADC / HDMI / SPWM 顶层集成</p>
 
 ```verilog
 // 1) 参数化分频：从 PLL 输出分频生成 ADC 采样时钟与测试方波
@@ -96,11 +90,11 @@ tinyriscv_soc_top tinyriscv_soc_top_inst (
 );
 ```
 
-### 2. 参数化时钟分频与激励模块
+### 2. 参数化时钟分频与分段联调
 
-通过参数 `DIV_NUM` 灵活生成不同频率的采样时钟与方波基准，配合 `wave` 顶层组合三角波/正弦波时钟与比较器输出驱动脉冲。
+物理光学实验的采样率低于板载晶振频率，直接用 PLL 很难分出超低频时钟。我们在 PLL 后串联可配置计数器 `ADC_CLK_Div`，用参数 `DIV_NUM` 灵活调整采样节拍和方波基准。
 
-<p class="code-caption"><strong>ad_hdmi/.../ADC_CLK_Div.v</strong> · 可配置分频器</p>
+<p class="code-caption"><strong>ad_hdmi/.../ADC_CLK_Div.v</strong> · 可配置采样与测试方波分频器</p>
 
 ```verilog
 module ADC_CLK_Div #(
@@ -113,9 +107,9 @@ module ADC_CLK_Div #(
     reg [13:0] cnt;
 
     always @(posedge Clk or negedge rst_n) begin
-        if (!rst_n)               cnt <= 14'd0;
+        if (!rst_n)                cnt <= 14'd0;
         else if (cnt == DIV_NUM-1) cnt <= 14'd0;
-        else                      cnt <= cnt + 14'd1;
+        else                       cnt <= cnt + 14'd1;
     end
 
     always @(posedge Clk or negedge rst_n) begin
@@ -126,10 +120,10 @@ endmodule
 ```
 
 <details class="code-fold">
-<summary>展开查看：RISC-V SoC 处理器核与外设总线互联（rtl/soc/tinyriscv_soc_top.v，基于开源 tinyriscv 集成）</summary>
+<summary>展开查看：RISC-V SoC 处理器核与 RIB 总线互联（rtl/soc/tinyriscv_soc_top.v，基于开源 tinyriscv 集成）</summary>
 <div class="code-fold-body" markdown="1">
 
-处理器核通过 RIB（RISC-V Internal Bus）内部总线分别挂载指令/数据主通道，连接片上 ROM、RAM、Timer、UART 与 GPIO 外设，并监测 `regs[26]` / `regs[27]` 输出运行完成与通过指示。
+处理器核通过 RIB（RISC-V Internal Bus）内部总线挂载指令和数据两个主端口，统一访问 ROM、RAM、Timer、UART 和 GPIO；同时监控通用寄存器 `regs[26]` 和 `regs[27]`，在板载 LED 上直接指示固件执行完成与校验状态。
 
 ```verilog
 tinyriscv u_tinyriscv (
@@ -154,10 +148,12 @@ timer timer_0 (.clk(clk), .rst(rst), .data_i(s2_data_o), .addr_i(s2_addr_o), .we
 </div>
 </details>
 
-## 项目收获
+## 调试顺序与工程注意点
 
-项目让我理解了处理器核与专用 IP 的分工：处理器适合复杂控制，自定义硬件适合稳定、并行和时间敏感的任务。系统级设计需要同时处理地址映射、接口时序、数据带宽和可观察性，而不能只关注单个模块的功能。
+整机联调按“显示链路 → 采样链路 → 处理器控制”三步推进：先确保 HDMI 彩条和网格稳定点亮，再喂入已知方波验证 `ad9238_sample` 采样缓存与纵坐标映射，最后烧录 RISC-V 程序观察通道 1 蓝色波形和 `over / succ` 状态灯。
+
+有一处工程细节值得注意：`ADC_CLK_Div` 用逻辑寄存器输出分频时钟 `adc_clk`，在低频采样下可以跑通，但如果采样频率继续拉高，最好改用时钟使能脉冲（Clock Enable）配合主时钟域，或者使用 BUFGCE，减少时钟偏斜对建立和保持时间的影响。
 
 ## 技术栈
 
-RISC-V · Verilog · FPGA · ADC · DAC · HDMI · 流水线 · 自定义 IP · 软硬件协同
+RISC-V · Verilog · FPGA · AD9238 · HDMI · SPWM · Vivado ILA · 软硬协同

@@ -13,51 +13,33 @@ stack:
   - RISC-V
   - Vivado
 highlights:
-  - "Clock_12 多路时钟管理与分频同步设计"
-  - "RISC-V 软核数据通路与外设连接练习"
-  - "AD_HDMI 采样缓存与显示链路集成工程"
-excerpt: "FPGA 模块与数字设计实验集合，覆盖多路时钟管理、RISC-V 软核探索、ADC 采集及 HDMI 显示等独立工程。"
+  - "按功能拆分为独立 Vivado 工程，隔离时钟约束与 IP 配置"
+  - "双端口 RAM 跨越 ADC 与 HDMI 像素时钟域，实现光电门触发波形叠加"
+  - "双 ROM 载波比较生成 SPWM，并用 10 级移位寄存器构造互补死区"
+excerpt: "FPGA 模块与数字设计实验集合，重点整理光电门触发的双时钟域 HDMI 波形叠加、SPWM 载波比较与死区时序、多路时钟及 RISC-V 软核练习。"
 ---
 
-## 项目定位
+## 仓库定位与目录组织
 
-这是用于 **FPGA 程序设计大赛和数字设计实验**的综合仓库，不是单一成品系统。仓库按照功能保存多个相互独立的工程，用于练习从 RTL 编写、接口连接到板级验证的完整过程。
+这是一个围绕 FPGA 程序设计竞赛与日常数字实验整理的模块仓库，不是单一成品系统。每个主题（`Clock_12`、`RISC-V`、`ad_hdmi`）各自保留独立的 Vivado 工程目录，防止不同实验的引脚约束（XDC）、PLL 参数和 IP 核版本互相干扰。
 
-## 已整理模块
+仓内同时包含 Verilog 和 VHDL 两类练习代码，核心自研模块集中在 `ad_hdmi` 的采集显示与 SPWM 激励部分，它们也是后续 RISC-V 光学实验系统的前置验证模块。
 
-### Clock_12：多路时钟实验
+## 核心模块拆解
 
-围绕 12 路时钟管理与分频展开。该部分重点处理输入时钟、分频计数、输出使能与多路输出之间的关系，用于建立同步时序设计和时钟资源管理的基础。
+### 1. 光电门触发的双时钟域 HDMI 波形叠加
 
-### RISC-V：处理器软核探索
+在 `ad_hdmi` 实验中，外部传感器信号经过 ADC 采样，需要实时画在 HDMI 显示器的指定窗口内，并且只在光电门有效时保留采样幅值。这里有两个具体问题：ADC 采样时钟 `adc_clk` 与 HDMI 像素时钟 `pclk` 完全异步；像素按行从左到右逐点扫描，每扫一行都需要按横坐标 `pos_x` 快速读出对应的幅值。
 
-围绕 RISC-V 指令集和 FPGA 软核进行学习与实现，关注处理器数据通路、控制逻辑以及自定义外设与处理器之间的连接方式。它为后续的 RISC-V 芯片系统项目提供了模块化实验基础。
+`Photogate_judge` 用一块真双端口 RAM（`dpram2048x8`）解决跨时钟域问题：
 
-### AD_HDMI：采集与显示链路
+- 写端（`adc_clk` 域）：循环递增 `0 ~ 1279` 写地址；当外部触发信号 `Photogate_judge` 为高时写入 8 位采样值 `adc_data`，否则写 0，使未触发区间在屏幕上归零。
+- 读端（`pclk` 域）：通过 `timing_gen_xy` 计算当前像素的 `(pos_x, pos_y)` 坐标，限定显示窗口为 `(9, 9)` 到 `(1018, 308)`。像素落入窗口且 `pos_de` 有效时递增读地址，将读出的 8 位幅值 `q` 与纵向基准 `287 - pos_y` 比较，满足条件就替换为波形颜色 `wave_color`，否则透传底图。
 
-目标是把 ADC 采集数据送入 FPGA，再通过 HDMI 显示链路输出。该工程涉及采样数据接收、缓存、显示时序和模块间数据衔接，是从单一 RTL 模块走向系统集成的练习。
-
-## 工程方法
-
-- 按功能建立独立目录，避免不同实验的约束文件和工程配置互相污染。
-- 将时钟、复位、采集、缓存与显示划分为独立模块，便于单独仿真和逐级联调。
-- 先验证接口时序和基本数据通路，再进行完整工程集成。
-- 同时保留 VHDL 与 Verilog 相关练习，用于比较两种 HDL 的描述方式。
-
-## 当前状态
-
-公开仓库目前主要保存工程目录和设计文件，README 仍较简略。因此，这个页面只按现有目录说明已开展的方向，不把它描述为已经完成统一验收的单一系统。后续仍会继续补充模块说明、仿真结果与板级现象记录。
-
-## 核心代码节选
-
-### 1. 双时钟域采样缓存与 HDMI 波形叠加
-
-在 `AD_HDMI` 工程中，ADC 采样侧运行在 `adc_clk` 时钟域，显示侧运行在 HDMI 像素时钟 `pclk` 域。模块用双端口 RAM（`dpram2048x8`）跨越两个时钟域，当光电门触发有效时写入采样值，并在屏幕 `(9, 9) ~ (1018, 308)` 区域实时按像素坐标叠加波形颜色。
-
-<p class="code-caption"><strong>ad_hdmi/.../Photogate_judge.v</strong> · 双时钟域波形缓存与像素叠加</p>
+<p class="code-caption"><strong>ad_hdmi/.../Photogate_judge.v</strong> · 双端口 RAM 跨时钟域缓存与窗口波形叠加</p>
 
 ```verilog
-// 1) ADC 时钟域：根据触发使能将 8-bit 采样数据写入循环地址
+// 1) ADC 时钟域：光电门使能控制采样写入，地址在 0~1279 循环
 always @(posedge adc_clk or negedge rst_n) begin
     if (!rst_n)
         adc_buf_addr <= 11'b0;
@@ -76,7 +58,7 @@ always @(posedge adc_clk or negedge rst_n) begin
         adc_buf_data <= 8'd0;
 end
 
-// 2) 双端口 RAM 跨时钟域桥接 adc_clk 与视频像素时钟 pclk
+// 2) 双端口 RAM 跨越 adc_clk 与像素时钟 pclk
 dpram2048x8 buffer (
     .clka  (adc_clk),
     .ena   (1'b1),
@@ -89,7 +71,7 @@ dpram2048x8 buffer (
     .doutb (q)
 );
 
-// 3) 视频时钟域：在有效显示窗口内对比纵坐标与幅值，叠加波形色
+// 3) 视频像素域：在 (9,9)~(1018,308) 窗口内按纵坐标叠加波形色
 always @(posedge pclk) begin
     if (pos_y >= 12'd9 && pos_y <= 12'd308 && pos_x >= 12'd9 && pos_x <= 12'd1018)
         region_active <= 1'b1;
@@ -105,11 +87,13 @@ always @(posedge pclk) begin
 end
 ```
 
-### 2. 双 ROM 载波比较生成 SPWM
+### 2. 双 ROM 载波比较与 SPWM 死区保护
 
-通过独立时钟分别查表读取三角波载波（`rom_tri`）与正弦波调制波（`rom_sin`），在组合比较器中实时产生 SPWM 脉冲输出。
+驱动电力电子或光学调制器件时，需要把正弦调制波与高频三角载波比较得到 SPWM 脉冲，并为互补桥臂插入死区时间，防止上下管直通。
 
-<p class="code-caption"><strong>ad_hdmi/.../wave_comparator.v</strong> · 三角波与正弦波 ROM 比较器</p>
+`wave_comparator` 用两个独立时钟分别驱动 100 点三角波表（`rom_tri`）和 1000 点正弦波表（`rom_sin`），改变两个时钟频率就能直接调节载波比与输出基频，比较器组合输出原始 SPWM 信号 `oComparator`。下游的 `SPWM_Time` 用 10 级移位寄存器把原始脉冲 `ALI` 延迟 10 个系统时钟得到 `CLI`，再配合 4 位计数器在关断边沿后生成带保护间隔的互补输出 `DLI`。
+
+<p class="code-caption"><strong>ad_hdmi/.../wave_comparator.v</strong> · 三角波与正弦波双 ROM 比较器</p>
 
 ```verilog
 module wave_comparator(
@@ -142,10 +126,10 @@ endmodule
 ```
 
 <details class="code-fold">
-<summary>展开查看：SPWM 移位延时与互补死区时序（ad_hdmi/.../SPWM_Time.v）</summary>
+<summary>展开查看：SPWM 10 拍移位延时与互补死区逻辑（ad_hdmi/.../SPWM_Time.v）</summary>
 <div class="code-fold-body" markdown="1">
 
-利用 10 级移位寄存器对输入脉冲 `ALI` 产生固定延时输出 `CLI`，并结合计数器在下降沿后插入保护间隔生成互补控制信号 `DLI`。
+利用 10 位移位寄存器生成延时脉冲 `CLI`，当 `CLI` 变低且计数归零时拉高 `DLI`，原始脉冲 `ALI` 再次拉高时立即关断 `DLI`，保证两路信号不同时为高。
 
 ```verilog
 always @(posedge sys_clk or negedge rst_n) begin
@@ -169,6 +153,15 @@ end
 </div>
 </details>
 
+### 3. 其他实验目录
+
+- `Clock_12`：包含状态机计数与多模式控制练习（`game_count.v`），用来熟悉多模式切换、边沿单次触发（`set_onces`）和组合告警灯逻辑。
+- `RISC-V`：存放开源 `tinyriscv` 与 `cpu_prj` 源码对比及 `rvseed` 分步教学工程，作为后续 SoC 集成的实验沙箱。
+
+## 当前状态与说明
+
+仓库目前以实验工程目录和 RTL 源码归档为主，部分子工程的 README 仍较简略。后续计划把各模块的仿真波形截图与板级现象陆续补齐。
+
 ## 技术栈
 
-FPGA · Verilog · VHDL · RISC-V · ADC · HDMI · Xilinx Vivado
+FPGA · Verilog · VHDL · RISC-V · AD9238 · HDMI · SPWM · Xilinx Vivado

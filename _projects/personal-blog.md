@@ -14,49 +14,25 @@ stack:
   - JavaScript
   - GitHub Pages
 highlights:
-  - "基于 Jekyll Collection 组织项目作品与技术博客"
-  - "零前端框架，纯 CSS 变量实现双主题与响应式布局"
-  - "GitHub Pages 自动构建与资源时间戳防缓存"
-excerpt: "基于 Jekyll 与 GitHub Pages 的静态个人主页与项目展示站，支持分类筛选、双主题切换与响应式阅读体验。"
+  - "Jekyll Collection 统一管理项目元数据、卡片渲染与上下篇导航"
+  - "原生 Canvas 3D 投影 + CSS preserve-3d 构建无边框交互式硬件视觉舞台"
+  - "零前端框架，支持双主题持久化、前端实时筛选与深色 IDE 代码块增强"
+excerpt: "基于 Jekyll 与 GitHub Pages 的零框架个人项目作品集，围绕 Collection 数据驱动、3D 硬件视觉舞台与前端实时检索展开实现。"
 ---
 
-## 项目目标
+## 设计取舍与技术选型
 
-这个网站用于集中展示个人介绍、技术能力、工程项目和学习文章。与只放联系方式的简历页不同，网站希望让访问者可以继续点进项目详情，了解项目背景、实际工作、技术路线和验证结果。
+这个站点用于集中归档数字 IC、FPGA 和嵌入式项目。技术选型上放弃了 React / Next.js 等重型前端构建链，直接采用 GitHub Pages 原生支持的 Jekyll 3.10 + 原生 CSS 和 JavaScript。这样写完一篇 Markdown 项目复盘后，推送到 `master` 就能由 GitHub Pages 自动编译上线，不需维护 Node 依赖或自定义 CI 脚本。
 
-## 内容结构
+页面布局以项目为中心：首页弱化个人履历卡片，首屏左侧直出项目方向入口，右侧用无边框 3D 交互舞台呈现立体芯片、六面源码立方和 3D 代码星云，下方直接接核心项目网格和实时分类筛选。
 
-- **首页：** 展示技术方向、代表项目、当前学习重点和进入题库的快捷入口。
-- **关于：** 说明 FPGA、数字 IC、嵌入式和工具链能力，并按经历组织个人信息。
-- **项目：** 使用 Jekyll Collection 管理项目，项目内容保存在独立 Markdown 文件中。
-- **博客：** 通过文章记录工程复盘和学习笔记。
-- **题库入口：** 连接到独立部署的牛客专项知识题库，形成“作品展示 + 实际工具”的组合。
+## 核心实现拆解
 
-## 页面实现
+### 1. Jekyll Collection 数据驱动与模板复用
 
-网站使用 Jekyll 和 Liquid 生成静态页面。YAML Front Matter 保存标题、状态、仓库、演示地址和摘要，模板负责统一渲染。CSS 变量构成亮色与暗色主题，JavaScript 记住用户选择并支持系统主题。
+所有项目存放在 `_projects/` 目录，通过统一的 YAML Front Matter 声明 `order`、`category`、`featured`、`status`、`stack` 和 `highlights`。首页和项目列表页共用 `_includes/project-card.html` 模板，构建期自动生成分类色标、中文状态徽章、`</> 含源码` 标记以及用于前端检索的 `data-search` 索引串，避免多处复制粘贴 HTML。
 
-项目针对桌面和手机分别设计导航与卡片布局。移动端使用汉堡菜单和更紧凑的内容间距；桌面端保留更完整的网格与视觉层级。页面不依赖大型前端框架，便于直接由 GitHub Pages 构建。
-
-## 动态交互
-
-- 首页背景包含可见的动态光晕、网格和粒子效果，用于增强科技感。
-- 项目卡片支持指针跟随高光、悬停抬升和轻微倾斜反馈。
-- 页面滚动时内容分批进入，数字统计具有递增动画。
-- 移动端提供触摸反馈，并为低性能设备控制动画开销。
-- 遵循 prefers-reduced-motion：用户要求减少动态效果时自动关闭非必要动画。
-
-## 发布与缓存
-
-仓库推送后由 GitHub Pages 自动构建发布。静态资源链接加入基于构建时间的版本参数，避免浏览器长期使用旧 CSS 或 JavaScript，解决“代码已更新但页面看不到效果”的缓存问题。
-
-## 核心代码节选
-
-### 1. Jekyll Collection 数据驱动项目卡片
-
-每个项目只需在 `_projects/*.md` 维护统一的 Front Matter（`order`、`category`、`highlights`、`stack` 等），公共模板 `_includes/project-card.html` 在构建期生成结构化卡片与前端搜索索引属性，避免页面间重复维护 HTML。
-
-<p class="code-caption"><strong>_includes/project-card.html</strong> · 复用的项目卡片模板</p>
+<p class="code-caption"><strong>_includes/project-card.html</strong> · 基于 Front Matter 的复用卡片模板</p>
 
 ```liquid
 {% raw %}{% assign p = include.project %}
@@ -81,9 +57,17 @@ excerpt: "基于 Jekyll 与 GitHub Pages 的静态个人主页与项目展示站
 </article>{% endraw %}
 ```
 
-### 2. 零框架项目分类筛选与关键词搜索
+### 2. 无边框 3D 硬件舞台与双主题适配
 
-首页与项目目录复用同一段原生 JS 控制器，依据 `data-category`、`data-featured` 和 `data-search` 即时过滤卡片并同步数量提示。
+首页右侧的 3D 展示区由两层协同完成：底层是 HiDPI HTML5 Canvas，用透视投影矩阵实时绘制深度排序的 3D 粒子场、硅晶环面、二十面体晶核和公转代码语句；上层叠加 CSS `preserve-3d` 构筑的多层立体芯片与六面代码立方体。两者共用同一套旋转角和拖拽惯性阻尼状态，并借助径向 `mask-image` 羽化边缘融入页面背景。
+
+为了防止浅色主题下发光青色线条泛白看不清，渲染循环每帧读取 `html.dark` 状态，在深色模式采用 `lighter` 叠加发光色，浅色模式切换为 `source-over` 深蓝与靛蓝高对比色。
+
+### 3. 零依赖筛选、IDE 代码框与防缓存策略
+
+项目筛选与搜索由原生 JS 匹配卡片上的 `data-category` 和 `data-search` 属性完成；项目详情页的代码块加载后，脚本自动把紧邻上方的 `.code-caption` 路径融入深色编辑器顶栏，并附带语言徽章与一键复制按钮。
+
+GitHub Pages 静态资源容易被浏览器强缓存。我们在 `_includes/head.html` 和 `_layouts/default.html` 中给 CSS 和 JS 链接拼接构建时间戳 `?v={{ site.time | date: '%s' }}`，确保每次推送新版本后访客端能及时拿到最新资源。
 
 <p class="code-caption"><strong>assets/js/main.js</strong> · 零依赖分类筛选控制器</p>
 
@@ -111,10 +95,6 @@ function applyFilter() {
 }
 ```
 
-## 当前成果
-
-网站已完成响应式布局、双主题、项目集合、博客入口、交互动效和线上部署。当前阶段继续补充每个项目的工程细节，让主页不仅“好看”，也能真实说明做过什么、如何实现和怎样验证。
-
 ## 技术栈
 
-Jekyll · Liquid · Markdown · HTML · CSS · JavaScript · GitHub Pages · GitHub Actions
+Jekyll · Liquid · Markdown · HTML · CSS · JavaScript · HTML5 Canvas · GitHub Pages
